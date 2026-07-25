@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import * as sqliteVec from 'sqlite-vec';
 import { prepareSchema, rebuildSchema } from './schema.js';
 import type { ExtractedChunk } from '../embeddings/chunker.js';
+import type { CommitRecord } from '../git/churn.js';
 import type {
   EdgeKind,
   EdgeProvenance,
@@ -18,6 +19,13 @@ import type {
   SymbolKind,
   SymbolRow,
 } from '../types.js';
+
+/**
+ * Per-commit file rows are capped: a squash merge or a formatting sweep can touch
+ * thousands of files, and the true count is preserved in `commits.n_files` so the
+ * mega-commit filter still sees the real size.
+ */
+const MAX_COMMIT_FILE_ROWS = 1000;
 
 export interface FileRecord {
   id: number;
@@ -1152,6 +1160,108 @@ export class Store {
   }
 
   // ---------- embeddings ----------
+
+  // ---- git history cache (v6) ----
+  // Commits are immutable, so this is the safest cache in the schema: rows only
+  // ever get added, and a rewritten history is detected by an ancestry check.
+
+  writeCommits(records: CommitRecord[]): void {
+    const insCommit = this.db.prepare(
+      `INSERT OR IGNORE INTO commits (sha, ts, author, subject, n_files) VALUES (?, ?, ?, ?, ?)`,
+    );
+    const insFile = this.db.prepare(
+      `INSERT OR IGNORE INTO commit_files (sha, path, added, deleted) VALUES (?, ?, ?, ?)`,
+    );
+    this.db.transaction(() => {
+      for (const c of records) {
+        insCommit.run(c.sha, c.ts, c.author, c.subject, c.files.length);
+        for (const f of c.files.slice(0, MAX_COMMIT_FILE_ROWS)) {
+          insFile.run(c.sha, f.path, f.added, f.deleted);
+        }
+      }
+    })();
+  }
+
+  clearHistory(): void {
+    this.db.exec(`DELETE FROM commit_files; DELETE FROM commits;`);
+  }
+
+  historyStats(): { commits: number; oldest: number | null; newest: number | null } {
+    const row = this.db
+      .prepare(`SELECT COUNT(*) AS n, MIN(ts) AS oldest, MAX(ts) AS newest FROM commits`)
+      .get() as { n: number; oldest: number | null; newest: number | null };
+    return { commits: row.n, oldest: row.oldest, newest: row.newest };
+  }
+
+  /**
+   * Shas touching a path since a timestamp — one index scan on (path, sha).
+   * `maxFiles` drops mega-commits, which must be excluded from BOTH sides of a
+   * coupling ratio or the two directions are computed against different denominators.
+   */
+  commitsTouching(path: string, sinceTs: number, maxFiles?: number): string[] {
+    const cap = maxFiles === undefined ? '' : 'AND c.n_files <= ?';
+    const params: Array<string | number> = [path, sinceTs];
+    if (maxFiles !== undefined) params.push(maxFiles);
+    return (
+      this.db
+        .prepare(
+          `SELECT cf.sha FROM commit_files cf JOIN commits c ON c.sha = cf.sha
+           WHERE cf.path = ? AND c.ts >= ? ${cap}`,
+        )
+        .all(...params) as Array<{ sha: string }>
+    ).map((r) => r.sha);
+  }
+
+  /** Files touched by each of the given commits, with the true (uncapped) count. */
+  filesInCommits(shas: string[]): Map<string, { paths: string[]; nFiles: number }> {
+    const out = new Map<string, { paths: string[]; nFiles: number }>();
+    if (shas.length === 0) return out;
+    const stmt = this.db.prepare(`SELECT path FROM commit_files WHERE sha = ?`);
+    const meta = this.db.prepare(`SELECT n_files AS n FROM commits WHERE sha = ?`);
+    for (const sha of shas) {
+      const paths = (stmt.all(sha) as Array<{ path: string }>).map((r) => r.path);
+      const n = (meta.get(sha) as { n: number } | undefined)?.n ?? paths.length;
+      out.set(sha, { paths, nFiles: n });
+    }
+    return out;
+  }
+
+  /** Per-file churn straight from the cache — the shape `hotspots` wants. */
+  churnFromCache(
+    sinceTs: number,
+    pathPrefix?: string,
+  ): { churn: Map<string, { commits: number; added: number; deleted: number }>; commits: number } {
+    const where = pathPrefix ? `AND cf.path LIKE ? ESCAPE '\\'` : '';
+    const params: Array<string | number> = [sinceTs];
+    if (pathPrefix) params.push(`${escapeLike(pathPrefix)}%`);
+    const rows = this.db
+      .prepare(
+        `SELECT cf.path, COUNT(*) AS commits,
+                SUM(CASE WHEN cf.added   > 0 THEN cf.added   ELSE 0 END) AS added,
+                SUM(CASE WHEN cf.deleted > 0 THEN cf.deleted ELSE 0 END) AS deleted
+         FROM commit_files cf JOIN commits c ON c.sha = cf.sha
+         WHERE c.ts >= ? ${where}
+         GROUP BY cf.path`,
+      )
+      .all(...params) as Array<{ path: string; commits: number; added: number; deleted: number }>;
+    const total = (
+      this.db.prepare(`SELECT COUNT(*) AS n FROM commits WHERE ts >= ?`).get(sinceTs) as { n: number }
+    ).n;
+    return {
+      churn: new Map(rows.map((r) => [r.path, { commits: r.commits, added: r.added, deleted: r.deleted }])),
+      commits: total,
+    };
+  }
+
+  commitMeta(shas: string[]): Map<string, { ts: number; author: string; subject: string }> {
+    const out = new Map<string, { ts: number; author: string; subject: string }>();
+    const stmt = this.db.prepare(`SELECT ts, author, subject FROM commits WHERE sha = ?`);
+    for (const sha of shas) {
+      const row = stmt.get(sha) as { ts: number; author: string; subject: string } | undefined;
+      if (row) out.set(sha, row);
+    }
+    return out;
+  }
 
   embeddingStats(): { chunks: number; embedded: number } {
     const one = (sql: string) => (this.db.prepare(sql).get() as { n: number }).n;

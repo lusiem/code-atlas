@@ -21,16 +21,29 @@ export type GitResult =
 /** Cap on per-file hunk queries so a huge working tree can't stall the tool. */
 const HUNK_FILE_CAP = 200;
 
-export function git(root: string, args: string[]): Promise<{ ok: true; out: string } | { ok: false; reason: string }> {
+/**
+ * Default wall-clock cap on a git subprocess. Without one, git hung on a network
+ * filesystem or waiting on a lock blocks the tool call until the MCP client's own
+ * 60 s timeout — which reads to the caller as the server being broken.
+ */
+const GIT_TIMEOUT_MS = 30_000;
+
+export function git(
+  root: string,
+  args: string[],
+  opts?: { timeoutMs?: number },
+): Promise<{ ok: true; out: string } | { ok: false; reason: string }> {
+  const timeout = opts?.timeoutMs ?? GIT_TIMEOUT_MS;
   return new Promise((resolve) => {
     execFile(
       'git',
       ['-C', root, ...args],
-      { maxBuffer: 32 * 1024 * 1024, windowsHide: true },
+      { maxBuffer: 32 * 1024 * 1024, windowsHide: true, timeout },
       (err, stdout, stderr) => {
         if (err) {
-          const code = (err as NodeJS.ErrnoException).code;
-          if (code === 'ENOENT') resolve({ ok: false, reason: 'git not found on PATH' });
+          const e = err as NodeJS.ErrnoException & { killed?: boolean };
+          if (e.code === 'ENOENT') resolve({ ok: false, reason: 'git not found on PATH' });
+          else if (e.killed) resolve({ ok: false, reason: `git timed out after ${timeout} ms` });
           else resolve({ ok: false, reason: stderr.trim() || err.message });
         } else {
           resolve({ ok: true, out: stdout });

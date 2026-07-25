@@ -25,6 +25,14 @@ const configFileSchema = z
       })
       .partial()
       .default({}),
+    history: z
+      .object({
+        enabled: z.boolean().default(true),
+        window: z.string().default('12 months'),
+        maxCommits: z.number().int().positive().default(5000),
+      })
+      .partial()
+      .default({}),
   })
   .partial();
 
@@ -49,6 +57,12 @@ export interface AtlasConfig {
   lsp: { enabled: boolean; download: boolean; promoteEdges: boolean };
   /** Local embedding layer backing semantic_search. model: 'code' | 'fast' | HF id. */
   embeddings: { enabled: boolean; download: boolean; model: string };
+  /**
+   * Git history cache backing change_coupling and hotspots. Imported in the
+   * background at startup; coupling needs a wide window, which is too slow to
+   * recompute on a tool-call path.
+   */
+  history: { enabled: boolean; window: string; maxCommits: number };
   /** Absolute path of the SQLite index. */
   dbPath: string;
   /** Directory holding the index and other per-project state. */
@@ -92,6 +106,11 @@ export function loadConfig(rootInput: string): AtlasConfig {
       enabled: fileValues.embeddings?.enabled ?? true,
       download: fileValues.embeddings?.download ?? true,
       model: fileValues.embeddings?.model ?? 'code',
+    },
+    history: {
+      enabled: fileValues.history?.enabled ?? true,
+      window: fileValues.history?.window ?? '12 months',
+      maxCommits: fileValues.history?.maxCommits ?? 5000,
     },
     stateDir,
     dbPath: join(stateDir, 'index.db'),

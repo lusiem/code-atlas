@@ -4,6 +4,7 @@ import { loadConfig } from './config.js';
 import type { AppContext } from './context.js';
 import { Store } from './db/store.js';
 import { Embedder } from './embeddings/embedder.js';
+import { importHistory } from './git/history.js';
 import { Indexer } from './indexer/indexer.js';
 import { Watcher } from './indexer/watcher.js';
 import { LspManager } from './lsp/manager.js';
@@ -94,6 +95,19 @@ async function main(): Promise<void> {
     // resumes embedding only when the model is already cached locally;
     // the first-ever download waits for an explicit semantic_search
     ctx.embedder?.activate('startup');
+    // git history for change_coupling/hotspots: off the tool-call path, fail-soft
+    if (config.history.enabled) {
+      void importHistory(store, config.root, {
+        window: config.history.window,
+        maxCommits: config.history.maxCommits,
+      }).then((h) => {
+        console.error(
+          h.mode === 'skipped'
+            ? `[code-atlas] history: skipped (${h.reason})`
+            : `[code-atlas] history: ${h.commits} commits cached (${h.mode})`,
+        );
+      });
+    }
     if (config.watch) {
       ctx.watcher = new Watcher(config, indexer, {
         onBatch: (paths) => {

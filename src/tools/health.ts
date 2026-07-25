@@ -4,7 +4,8 @@ import type { AppContext } from '../context.js';
 import type { LanguageId, SymbolRow } from '../types.js';
 import { LANGUAGES } from '../languages.js';
 import { entryPointPathSet } from '../analysis/entrypoints.js';
-import { fileChurn } from '../git/churn.js';
+import { type FileChurn, fileChurn } from '../git/churn.js';
+import { parseSince } from '../git/history.js';
 import { formatSymbolLine, normalizeRel, paginationFooter, text } from './format.js';
 import { cursorArg, maxTokensArg, pageFor } from './tokens.js';
 
@@ -146,12 +147,31 @@ export function registerHealthTools(server: McpServer, ctx: AppContext): void {
       },
     },
     async (args) => {
-      const result = await fileChurn(ctx.config.root, args.since);
+      const prefix = args.path_prefix ? normalizeRel(ctx, args.path_prefix) : null;
+      const notes: string[] = [];
+
+      // prefer the cached history — one indexed query instead of a git subprocess.
+      // Falls back to a live pass whenever the cache cannot answer, so behaviour
+      // never regresses on a cold cache or an unparseable window.
+      let result: { ok: true; churn: Map<string, FileChurn>; commits: number; shallow: boolean } | { ok: false; reason: string };
+      const sinceTs = parseSince(args.since);
+      const cached = ctx.store.historyStats();
+      if (sinceTs !== null && cached.commits > 0) {
+        const fromCache = ctx.store.churnFromCache(sinceTs, prefix ?? undefined);
+        result = { ok: true, ...fromCache, shallow: false };
+        if (cached.oldest !== null && sinceTs < cached.oldest) {
+          notes.push(
+            `note: cached history starts ${new Date(cached.oldest * 1000).toISOString().slice(0, 10)} — ` +
+              `since="${args.since}" reaches further back (raise history.window in code-atlas.json)`,
+          );
+        }
+      } else {
+        result = await fileChurn(ctx.config.root, args.since);
+      }
       if (!result.ok) return text(`hotspots unavailable: ${result.reason}`);
       if (result.commits === 0) return text(`no commits in the last ${args.since}`);
 
       const sizes = ctx.store.fileLineCounts();
-      const prefix = args.path_prefix ? normalizeRel(ctx, args.path_prefix) : null;
       const rows: Array<{ path: string; commits: number; added: number; deleted: number; lines: number; score: number }> = [];
       for (const [path, c] of result.churn) {
         const lines = sizes.get(path);
@@ -163,6 +183,7 @@ export function registerHealthTools(server: McpServer, ctx: AppContext): void {
 
       const lines: string[] = [
         `hotspots over the last ${args.since} (${result.commits} commits scanned):`,
+        ...notes,
       ];
       if (result.shallow) lines.push('note: shallow clone — history (and churn) is under-reported');
       if (rows.length === 0) {

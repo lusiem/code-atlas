@@ -6,7 +6,7 @@ import { PACKAGE_VERSION } from '../version.js';
  * stepwise MIGRATIONS below and falls back to a drop-and-rebuild (the index
  * is a cache — a rebuild only costs one full sweep).
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /** DDL for the embedding chunk tables (v3), shared by createAll and MIGRATIONS[2]. */
 const CHUNKS_DDL = `
@@ -67,6 +67,27 @@ const ROUTES_DDL = `
     CREATE INDEX idx_routes_path ON routes(path);
 `;
 
+/** DDL for the git history cache (v6), shared by createAll and MIGRATIONS[5]. */
+const HISTORY_DDL = `
+    CREATE TABLE commits (
+      sha     TEXT PRIMARY KEY,             -- full 40 hex
+      ts      INTEGER NOT NULL,             -- author date, unix seconds
+      author  TEXT NOT NULL,
+      subject TEXT NOT NULL,
+      n_files INTEGER NOT NULL              -- true file count, even when rows were capped
+    );
+    CREATE INDEX idx_commits_ts ON commits(ts);
+
+    CREATE TABLE commit_files (
+      sha     TEXT NOT NULL REFERENCES commits(sha) ON DELETE CASCADE,
+      path    TEXT NOT NULL,                -- rename-resolved, root-relative, forward slashes
+      added   INTEGER NOT NULL,             -- -1 for binary
+      deleted INTEGER NOT NULL,
+      PRIMARY KEY (path, sha)               -- path-leading: "which commits touched A" is one scan
+    ) WITHOUT ROWID;
+    CREATE INDEX idx_commit_files_sha ON commit_files(sha);
+`;
+
 /**
  * In-place migration from version N to N+1, run inside a transaction.
  * Leave a version out to force drop-and-rebuild for upgrades crossing it.
@@ -76,10 +97,13 @@ const ROUTES_DDL = `
  * 3->4 is safe in place: assets were never indexed before, so the next
  * sweep discovers every asset file as new and fills the tables.
  * 4->5 is deliberately absent for the same reason as 2->3: files.is_test
- * and routes only fill when a file reindexes, and unchanged hashes never do.)
+ * and routes only fill when a file reindexes, and unchanged hashes never do.
+ * 5->6 is safe in place: the history tables are filled by the git importer on
+ * startup, not by a file sweep, so they do not depend on anything reindexing.)
  */
 const MIGRATIONS: Record<number, (db: Database) => void> = {
   3: (db) => db.exec(ASSETS_DDL),
+  5: (db) => db.exec(HISTORY_DDL),
 };
 
 /**
@@ -254,6 +278,7 @@ function createAll(db: Database): void {
     ${CHUNKS_DDL}
     ${ASSETS_DDL}
     ${ROUTES_DDL}
+    ${HISTORY_DDL}
   `);
   db.prepare(`INSERT INTO meta (key, value) VALUES ('schema_version', ?)`).run(
     String(SCHEMA_VERSION),

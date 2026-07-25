@@ -54,6 +54,25 @@ describe('schema versioning', () => {
     store.close();
   });
 
+  it('migrates v5 -> v6 in place, keeping indexed rows', () => {
+    // the history tables are filled by the git importer, not a file sweep, so
+    // creating them in place is safe — nothing has to reindex for them to work
+    const dbPath = join(dir, 'v5.db');
+    new Store(dbPath).close();
+    insertRawFile(dbPath);
+
+    const db = new DatabaseCtor(dbPath);
+    db.exec('DROP TABLE commit_files; DROP TABLE commits;');
+    db.prepare(`UPDATE meta SET value = '5' WHERE key = 'schema_version'`).run();
+    db.close();
+
+    const store = new Store(dbPath);
+    expect(store.stats().files).toBe(1); // survived — not a drop-and-rebuild
+    expect(store.getMeta('schema_version')).toBe(String(SCHEMA_VERSION));
+    expect(store.historyStats().commits).toBe(0); // tables exist and are queryable
+    store.close();
+  });
+
   it('drops and rebuilds on an unmigratable schema version', () => {
     const dbPath = join(dir, 'old.db');
     new Store(dbPath).close();

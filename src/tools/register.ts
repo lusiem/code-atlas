@@ -19,6 +19,7 @@ import { registerGraphTools } from './graph.js';
 import { registerHealthTools } from './health.js';
 import { registerImpactTool } from './impact.js';
 import { registerPackTool } from './pack.js';
+import { registerHistoryTools } from './history.js';
 import { registerRepoMapTool } from './repomap.js';
 import { detectEntryPoints } from '../analysis/entrypoints.js';
 import { inventoryExternals } from '../analysis/externals.js';
@@ -48,6 +49,7 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
   registerHealthTools(server, ctx);
   registerFrameworkTools(server, ctx);
   registerRepoMapTool(server, ctx);
+  registerHistoryTools(server, ctx);
 
   server.registerTool(
     'project_overview',
@@ -152,6 +154,20 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
       );
       if (ctx.lsp) lines.push(...ctx.lsp.statusLines());
       if (ctx.embedder) lines.push(...ctx.embedder.statusLines());
+      // history degradation has to be visible, like every other optional layer
+      if (!ctx.config.history.enabled) {
+        lines.push('history: disabled');
+      } else {
+        const h = ctx.store.historyStats();
+        const head = ctx.store.getMeta('git_head');
+        lines.push(
+          h.commits === 0
+            ? 'history: empty — not a git repository, or the background import has not run yet'
+            : `history: ${h.commits} commits cached (${ctx.config.history.window}` +
+                `${head ? `, HEAD ${head.slice(0, 8)}` : ''}` +
+                `${h.oldest ? `, back to ${new Date(h.oldest * 1000).toISOString().slice(0, 10)}` : ''})`,
+        );
+      }
       if (p.errors.length > 0) {
         lines.push('', `errors (${p.errors.length}):`);
         for (const e of p.errors.slice(0, 10)) lines.push(`  ${e.path}: ${e.message}`);
