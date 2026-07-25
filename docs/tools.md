@@ -33,6 +33,13 @@ Name/doc search (FTS + fuzzy). `search_symbols {query: "Player", lang: "gdscript
 class Player — class_name Player  (2d/physics_platformer/player/player.gd:1) #318
 class Player — class_name Player  (2d/platformer/player/player.gd:1) #802
 ```
+Unreal Blueprints are searchable too — `lang: "uasset"` scopes to binary editor packages, and the
+`blueprint_function` / `event_dispatcher` kinds are Blueprint-only:
+```
+search_symbols {query: "Damage", lang: "uasset", kind: "blueprint_function"}
+blueprint_function BP_Player.ApplyDamage  (Content/Player/BP_Player.uasset:12) #4471
+event_dispatcher BP_Player.OnDied  (Content/Player/BP_Player.uasset:31) #4488
+```
 
 ### `semantic_search` — `{query, k?, lang?}`
 Describe *behavior* in plain language; hybrid embedding+keyword ranking, fully local.
@@ -52,6 +59,9 @@ src/math.ts (typescript, 12 symbols)
 20: class Circle #7
   26: method area(): number #9
 ```
+Works on Unreal `.uasset`/`.umap` too — Blueprint members are indexed as symbols at synthetic line
+numbers, so the outline is the asset's member list. There is no text to read back: source-showing
+tools return `binary asset — open <path> in Unreal Editor` instead of a snippet.
 
 ### `get_symbol_info` — `{symbol_id | path+line | name, include_source?}`
 Signature, docs, container, LSP hover when available, optional bounded source snippet.
@@ -199,6 +209,13 @@ src/tools/register.ts  14 commits  +406/-54   ~354 lines   score 119
 
 ## Game engines
 
+Unreal `.uasset`/`.umap` packages are parsed natively — no Unreal installation needed. Uncooked
+(editor) assets are the target; cooked packages are detected and skipped with a recorded reason.
+Blueprint functions, event dispatchers, and member variables become searchable symbols, and
+Blueprint→C++ links (parent classes, called `UFUNCTION`s) become confidence-scored
+`provenance: engine` edges, so `type_hierarchy`, `call_hierarchy`, and `change_impact` cross the
+Blueprint/native boundary.
+
 ### `get_scene_structure` — `{path}`
 Godot scene tree with scripts, instanced sub-scenes, and signal connections (handlers
 resolved to symbols):
@@ -217,6 +234,15 @@ via `.meta`), handler method, or Unreal module name:
 ```
 2d/pong/pong.tscn (godot scene)  script: res://logic/paddle.gd  — Pong/Left
 Assets/Player.prefab (unity prefab)  script: Assets/PlayerController.cs (guid aaaa1111…)  — Player
+```
+Unreal Blueprints answer the same question. `Content/**.uasset` is mapped onto the `/Game/` mount
+per `.uproject`, so either spelling of the target works, and reference kinds cover the Blueprint
+graph: `parent_class` (what it derives from), `call_function` (native `UFUNCTION`s it calls),
+`handles_event` (who implements `ReceiveBeginPlay` and friends), and `asset` (hard object refs).
+`find_asset_references {target: "ReceiveBeginPlay"}`:
+```
+Content/Player/BP_Player.uasset (unreal uasset)  handles_event: ReceiveBeginPlay  — EventGraph
+Content/AI/BP_Minion.uasset (unreal uasset)  handles_event: ReceiveBeginPlay  — EventGraph
 ```
 
 ### `search_reflection` — `{specifier}`

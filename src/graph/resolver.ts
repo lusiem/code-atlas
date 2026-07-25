@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ImportRow, Store, SymbolLite } from '../db/store.js';
 import type { EdgeInsert } from '../db/store.js';
-import type { EdgeKind, LanguageId } from '../types.js';
+import type { EdgeKind, FileLang, LanguageId } from '../types.js';
 
 /**
  * Structural (index-only) resolution pass. Heuristic by design: everything it
@@ -210,13 +210,14 @@ const UBIQUITOUS_NAMES: Partial<Record<LanguageId, ReadonlySet<string>>> = {
 
 function isUbiquitous(ws: WorkspaceIndex, fileId: number, name: string): boolean {
   const lang = ws.fileIdToLang.get(fileId);
-  return lang !== undefined && (UBIQUITOUS_NAMES[lang]?.has(name) ?? false);
+  if (lang === undefined || lang === 'uasset') return false;
+  return UBIQUITOUS_NAMES[lang]?.has(name) ?? false;
 }
 
 interface WorkspaceIndex {
   pathToFileId: Map<string, number>;
   fileIdToPath: Map<number, string>;
-  fileIdToLang: Map<number, LanguageId>;
+  fileIdToLang: Map<number, FileLang>;
   /** name -> local symbols, per file. */
   fileSymbolsByName: Map<number, Map<string, SymbolLite[]>>;
   /** symbols per file ordered by position (for enclosing-symbol lookup). */
@@ -383,6 +384,12 @@ export async function resolveWorkspace(
     }
   }
 
+  // 4.5 engine edges: Blueprint assets -> C++ classes/functions (provenance
+  // 'engine'). BP->BP parent links already resolve through pass 4 (the
+  // container symbol declares its parent as a base); this pass adds the
+  // native-side links that need Unreal's A/U/F/E naming convention.
+  resolveEngineEdges(store, ws, scope, edges);
+
   // atomic: clear stale state and write the new pass in one transaction so a
   // crash mid-pass can never strand the graph half-cleared
   store.applyResolutionPass(scope ?? null, occResolutions, edges);
@@ -413,6 +420,90 @@ export async function resolveWorkspace(
     occurrences: { total: occurrences.length, resolved: occResolutions.length },
     edges: edges.length,
   };
+}
+
+/** C++ type lookup honoring Unreal's class-name prefixes: Actor -> AActor, MyThing -> UMyThing. */
+function findNativeType(ws: WorkspaceIndex, short: string): SymbolLite | null {
+  const typeKinds = new Set(['class', 'struct', 'enum']);
+  for (const candidate of [short, `A${short}`, `U${short}`, `F${short}`, `E${short}`]) {
+    const hits = (ws.globalByName.get(candidate) ?? []).filter(
+      (s) => typeKinds.has(s.kind) && isCppFile(ws, s.fileId),
+    );
+    if (hits.length > 0) return lowestId(hits);
+  }
+  return null;
+}
+
+function isCppFile(ws: WorkspaceIndex, fileId: number): boolean {
+  const lang = ws.fileIdToLang.get(fileId);
+  return lang === 'cpp' || lang === 'c';
+}
+
+/**
+ * Edges from Blueprint asset refs into the C++ symbol graph. Sources are the
+ * synthetic 'uasset' file symbols (Wave B); targets are name-matched native
+ * symbols, so everything here is confidence-scored and provenance 'engine'.
+ */
+function resolveEngineEdges(
+  store: Store,
+  ws: WorkspaceIndex,
+  scope: Set<number> | undefined,
+  edges: EdgeInsert[],
+): void {
+  const uassetFileIds = new Set<number>();
+  for (const [fileId, lang] of ws.fileIdToLang) if (lang === 'uasset') uassetFileIds.add(fileId);
+  if (uassetFileIds.size === 0) return;
+
+  const refs = store.assetRefsOfKinds(['parent_class', 'call_function']);
+  const emitted = new Set<string>();
+  for (const ref of refs) {
+    const fileId = ws.pathToFileId.get(ref.path);
+    if (fileId === undefined || !uassetFileIds.has(fileId)) continue;
+    if (scope && !scope.has(fileId)) continue;
+    // the container symbol is the file's first (a Blueprint's class-kind root)
+    const container = (ws.fileSymbols.get(fileId) ?? []).find((s) => s.parentSymbolId === null);
+    if (!container) continue;
+
+    if (ref.targetKind === 'parent_class') {
+      if (!ref.target.startsWith('/Script/')) continue; // BP parents resolve via bases (pass 4)
+      const short = ref.target.split('.').pop();
+      if (!short) continue;
+      const target = findNativeType(ws, short);
+      if (target && target.id !== container.id) {
+        const key = `${container.id}>${target.id}>extends`;
+        if (!emitted.has(key)) {
+          emitted.add(key);
+          edges.push({
+            srcSymbolId: container.id,
+            dstSymbolId: target.id,
+            kind: 'extends',
+            confidence: 0.7,
+            provenance: 'engine',
+          });
+        }
+      }
+    } else {
+      // call_function: a graph node (or import) names a function; match native
+      // methods/functions only — BP->BP calls resolve inside the other asset
+      if (ref.detail?.startsWith('/Game/')) continue;
+      const hits = (ws.globalByName.get(ref.target) ?? []).filter(
+        (s) => (s.kind === 'method' || s.kind === 'function') && isCppFile(ws, s.fileId),
+      );
+      if (hits.length === 0) continue;
+      const target = lowestId(hits);
+      if (target.id === container.id) continue;
+      const key = `${container.id}>${target.id}>calls`;
+      if (emitted.has(key)) continue;
+      emitted.add(key);
+      edges.push({
+        srcSymbolId: container.id,
+        dstSymbolId: target.id,
+        kind: 'calls',
+        confidence: hits.length === 1 ? 0.6 : 0.4,
+        provenance: 'engine',
+      });
+    }
+  }
 }
 
 function push<K>(map: Map<K, SymbolLite[]>, key: K, sym: SymbolLite): void {

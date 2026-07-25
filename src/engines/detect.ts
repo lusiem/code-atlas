@@ -10,7 +10,9 @@ export type AssetKind =
   | 'meta'         // unity .meta (guid map)
   | 'uproject'
   | 'uplugin'
-  | 'buildcs';     // unreal Module.Build.cs
+  | 'buildcs'      // unreal Module.Build.cs
+  | 'uasset'       // unreal binary asset (Blueprint, data asset, …)
+  | 'umap';        // unreal binary level
 
 export interface AssetInfo {
   kind: AssetKind;
@@ -36,6 +38,16 @@ export function assetForPath(path: string): AssetInfo | undefined {
     case '.meta': return { kind: 'meta', engine: 'unity' };
     case '.uproject': return { kind: 'uproject', engine: 'unreal' };
     case '.uplugin': return { kind: 'uplugin', engine: 'unreal' };
+    case '.uasset': return { kind: 'uasset', engine: 'unreal' };
+    case '.umap': return { kind: 'umap', engine: 'unreal' };
     default: return undefined;
   }
+}
+
+/**
+ * Binary asset kinds are read as Buffers, sized against maxAssetFileBytes
+ * (not maxFileBytes), and change-gated by size+mtime instead of content hash.
+ */
+export function isBinaryAssetKind(kind: AssetKind): boolean {
+  return kind === 'uasset' || kind === 'umap';
 }

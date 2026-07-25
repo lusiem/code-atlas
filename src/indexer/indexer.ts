@@ -8,8 +8,9 @@ import { extractorFor } from '../parsing/registry.js';
 import { extractFile } from '../parsing/extractor.js';
 import { languageForPath } from '../languages.js';
 import { buildChunks } from '../embeddings/chunker.js';
-import { assetForPath, type AssetInfo } from '../engines/detect.js';
+import { assetForPath, isBinaryAssetKind, type AssetInfo } from '../engines/detect.js';
 import { extractAssetRefs } from '../engines/registry.js';
+import { extractUassetIndex } from '../engines/unreal.js';
 import { affectedFilesFor, resolveWorkspace, type ResolveStats } from '../graph/resolver.js';
 import { isTestPath } from '../analysis/testish.js';
 import { frameworkForFile } from '../frameworks/detect.js';
@@ -141,14 +142,16 @@ export class Indexer {
       }
 
       for (const known of this.store.listFiles()) {
-        if (!seen.has(known.path)) this.removeOne(known.path, known.id, batch);
+        // 'uasset' file rows are synthetic (asset pipeline); the asset cleanup
+        // below owns their lifecycle via removeAsset
+        if (!seen.has(known.path) && known.lang !== 'uasset') this.removeOne(known.path, known.id, batch);
       }
 
       const seenAssets = new Set<string>();
       for (const asset of assets) {
         seenAssets.add(asset.relPath);
         try {
-          this.indexAsset(asset.relPath, asset.absPath, asset.info);
+          this.indexAsset(asset.relPath, asset.absPath, asset.info, batch);
         } catch (err) {
           if (p.errors.length < 50) {
             p.errors.push({ path: asset.relPath, message: err instanceof Error ? err.message : String(err) });
@@ -194,9 +197,13 @@ export class Indexer {
           if (assetInfo) this.store.removeAsset(rel);
           continue;
         }
-        if (assetInfo && stat.size <= this.config.maxFileBytes) {
+        const assetCap =
+          assetInfo && isBinaryAssetKind(assetInfo.kind)
+            ? this.config.maxAssetFileBytes
+            : this.config.maxFileBytes;
+        if (assetInfo && stat.size <= assetCap) {
           try {
-            this.indexAsset(rel, abs, assetInfo);
+            this.indexAsset(rel, abs, assetInfo, batch);
           } catch (err) {
             if (p.errors.length < 50) {
               p.errors.push({ path: rel, message: err instanceof Error ? err.message : String(err) });
@@ -242,8 +249,33 @@ export class Indexer {
     this.progress.resolve = await resolveWorkspace(this.store, this.config.root, scope);
   }
 
-  /** Hash-checked (re)index of one engine asset file. */
-  private indexAsset(relPath: string, absPath: string, info: AssetInfo): void {
+  /**
+   * Change-gated (re)index of one engine asset file. Text assets gate on a
+   * content sha1; binary assets (.uasset/.umap) gate on size+mtime so warm
+   * sweeps over multi-MB files never read them. Blueprint packages additionally
+   * produce a synthetic `files` row (lang 'uasset') carrying their
+   * functions/dispatchers/variables as searchable symbols.
+   */
+  private indexAsset(relPath: string, absPath: string, info: AssetInfo, batch?: Batch): void {
+    if (isBinaryAssetKind(info.kind)) {
+      const stat = statSync(absPath);
+      const hash = `${stat.size}:${stat.mtimeMs}`;
+      if (this.store.getAssetByPath(relPath)?.hash === hash) return;
+      const { refs, extraction, chunks } = extractUassetIndex(info.kind, relPath, readFileSync(absPath));
+      this.store.replaceAsset({ path: relPath, kind: info.kind, engine: info.engine, hash }, refs);
+      if (extraction) {
+        const fileId = this.store.replaceFile(
+          { path: relPath, lang: 'uasset', hash, size: stat.size, mtimeMs: stat.mtimeMs, isTest: false },
+          extraction,
+          this.config.embeddings.enabled ? chunks : [],
+        );
+        batch?.changedFileIds.push(fileId);
+      } else if (this.store.getFileByPath(relPath)) {
+        // was a Blueprint, isn't one anymore (or stopped parsing): drop stale symbols
+        this.store.removeFile(relPath);
+      }
+      return;
+    }
     const source = readFileSync(absPath, 'utf8');
     const hash = createHash('sha1').update(source).digest('hex');
     if (this.store.getAssetByPath(relPath)?.hash === hash) return;

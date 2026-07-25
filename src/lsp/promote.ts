@@ -78,7 +78,7 @@ export async function promoteEdges(
       const src = store.getSymbolById(edge.srcSymbolId);
       const dst = store.getSymbolById(edge.dstSymbolId);
       if (!src || !dst) continue;
-      const client = ctx.lsp.runningClientFor(src.lang);
+      const client = src.lang === 'uasset' ? null : ctx.lsp.runningClientFor(src.lang);
       if (!client) {
         stats.skippedNoClient++;
         continue;

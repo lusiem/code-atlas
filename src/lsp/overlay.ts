@@ -49,7 +49,7 @@ export function relFromUri(ctx: AppContext, uri: string): string | null {
 }
 
 async function clientForSymbol(ctx: AppContext, sym: SymbolRow): Promise<LspClient | null> {
-  if (!ctx.lsp) return null;
+  if (!ctx.lsp || sym.lang === 'uasset') return null; // synthetic files have no server
   return ctx.lsp.clientFor(sym.lang);
 }
 
@@ -99,7 +99,7 @@ export async function lspHoverFor(ctx: AppContext, sym: SymbolRow): Promise<stri
  * the start budget.
  */
 export async function lspHoverIfRunning(ctx: AppContext, sym: SymbolRow): Promise<string | null> {
-  const client = ctx.lsp?.runningClientFor(sym.lang) ?? null;
+  const client = sym.lang === 'uasset' ? null : (ctx.lsp?.runningClientFor(sym.lang) ?? null);
   if (!client) return null;
   const pos = namePosition(ctx, sym);
   if (!pos) return null;

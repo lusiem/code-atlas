@@ -74,7 +74,7 @@ Full reference with example outputs: [docs/tools.md](docs/tools.md).
 | `find_route` | *"Which code serves `GET /api/users/7`?"* — matches a concrete URL against indexed route patterns (`:id`, `{id}`, `<int:pk>` are wildcards) and returns the handler. |
 | `generate_diagram` | Mermaid diagrams of the above graphs: import graph (file or directory level), call graph around a symbol, type hierarchy, call path — paste straight into GitHub markdown or docs. |
 | `get_scene_structure` | Godot scene node tree with attached scripts, instanced sub-scenes, and signal connections (handlers resolved to symbols). |
-| `find_asset_references` | Which scenes/prefabs use this script? Reverse lookup across Godot res:// paths, Unity GUIDs (via .meta), and Unreal modules. |
+| `find_asset_references` | Which scenes/prefabs/Blueprints use this script, asset, or handler? Reverse lookup across Godot res:// paths, Unity GUIDs (via .meta), and Unreal modules + /Game/ Blueprint paths. |
 | `search_reflection` | All `UPROPERTY(Replicated)`, `[SerializeField]`, `@export` vars, signals — engine reflection markers across the workspace. |
 | `index_status` / `reindex` | Index health and manual refresh. |
 
@@ -126,8 +126,22 @@ of many projects included), Unity `.unity`/`.prefab`/`.asset` + `.meta` GUID map
 C# class links, serialized references), and Unreal `.uproject`/`.uplugin`/`Build.cs` module graphs
 plus indexed reflection macros: `UCLASS`/`USTRUCT`/`UFUNCTION`/`UPROPERTY` specifiers attach to the
 symbol they annotate (searchable, shown in `get_symbol_info`), and dllexport macros
-(`class MYGAME_API AMyActor`) no longer break C++ class extraction. Binary formats (`.uasset`,
-Blueprints, `.scn`) are out of scope by design.
+(`class MYGAME_API AMyActor`) no longer break C++ class extraction.
+
+**Unreal Blueprints (`.uasset`/`.umap`):** binary editor packages are parsed natively (package
+summary, name/import/export tables, asset-registry tags, and bounded tagged-property reads — no
+Unreal installation needed). Blueprints surface their functions, event dispatchers, and member
+variables as searchable symbols (`search_symbols kind:event_dispatcher`, `lang:uasset`), a
+`get_file_outline` per asset, graph-node comments in full-text search, and asset/`/Game/`-path +
+parent-class + called-function references in `find_asset_references` (including
+"who handles `ReceiveBeginPlay`" via `handles_event`). Blueprint→C++ links (parent classes via
+Unreal's `A`/`U`/`F` naming, called `UFUNCTION`s) materialize as confidence-scored
+`provenance: engine` edges, lighting up `type_hierarchy`, `call_hierarchy`, and `change_impact`.
+Uncooked (editor) assets are the target — validated against a real UE 5.6 project (1,763/1,764
+assets parsing, save vintages from UE 4.25 through 5.6); cooked/marketplace packages are detected
+and skipped with a recorded reason. Binary assets are capped by `maxAssetFileBytes` (default 64 MB) and
+change-gated by size+mtime so warm sweeps never re-read them. Godot binary `.scn` remains out of
+scope.
 
 ## Roadmap
 

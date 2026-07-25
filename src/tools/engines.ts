@@ -80,11 +80,12 @@ export function registerEngineTools(server: McpServer, ctx: AppContext): void {
     {
       title: 'Find asset references',
       description:
-        'Reverse lookup across engine assets: which scenes/prefabs/resources reference this script, ' +
-        'scene, resource path, or handler method? Accepts a workspace-relative path, a res:// path, ' +
-        'or a bare method/class name.',
+        'Reverse lookup across engine assets: which scenes/prefabs/Blueprints reference this script, ' +
+        'scene, asset path, or handler method? Accepts a workspace-relative path, a res:// or /Game/ ' +
+        'path, or a bare method/class/event name (Unreal: called functions via call_function, ' +
+        'event handlers via handles_event).',
       inputSchema: {
-        target: z.string().describe('e.g. "player.gd", "res://player.gd", or "_on_body_entered"'),
+        target: z.string().describe('e.g. "player.gd", "res://player.gd", "Content/BP_Player.uasset", "/Game/BP_Player", or "ReceiveBeginPlay"'),
         ...maxTokensArg,
       },
     },
@@ -107,6 +108,21 @@ export function registerEngineTools(server: McpServer, ctx: AppContext): void {
           }
         }
       }
+      // unreal: Content/**.uasset maps deterministically onto the /Game/ mount,
+      // rooted at each .uproject's directory (repo root counts when the
+      // .uproject sits there)
+      if (/\.(uasset|umap)$/i.test(rel)) {
+        const stripped = rel.replace(/\.(uasset|umap)$/i, '');
+        for (const asset of ctx.store.listAssets()) {
+          if (asset.kind !== 'uproject') continue;
+          const root = asset.path.includes('/') ? asset.path.slice(0, asset.path.lastIndexOf('/')) : '';
+          const contentPrefix = root === '' ? 'Content/' : `${root}/Content/`;
+          if (stripped.startsWith(contentPrefix)) {
+            variants.set(`/Game/${stripped.slice(contentPrefix.length)}`, root);
+          }
+        }
+      }
+      if (raw.startsWith('/Game/')) variants.set(raw.replace(/\.(uasset|umap)$/i, ''), '');
       const guid = ctx.store.guidForPath(rel);
       if (guid) variants.set(guid, '');
 

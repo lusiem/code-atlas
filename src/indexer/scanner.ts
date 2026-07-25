@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import ignoreFactory, { type Ignore } from 'ignore';
 import type { AtlasConfig } from '../config.js';
-import { assetForPath, type AssetInfo } from '../engines/detect.js';
+import { assetForPath, isBinaryAssetKind, type AssetInfo } from '../engines/detect.js';
 import { languageForPath } from '../languages.js';
 import type { LanguageId } from '../types.js';
 
@@ -134,8 +134,7 @@ export function scanWorkspace(config: AtlasConfig): ScanResult {
         } catch {
           continue;
         }
-        if (stat.size > config.maxFileBytes) continue;
-        if (lang) {
+        if (lang && stat.size <= config.maxFileBytes) {
           results.push({
             relPath: rel,
             absPath: abs,
@@ -144,7 +143,8 @@ export function scanWorkspace(config: AtlasConfig): ScanResult {
             mtimeMs: stat.mtimeMs,
           });
         }
-        if (asset) {
+        const assetCap = asset && isBinaryAssetKind(asset.kind) ? config.maxAssetFileBytes : config.maxFileBytes;
+        if (asset && stat.size <= assetCap) {
           assets.push({ relPath: rel, absPath: abs, info: asset, size: stat.size, mtimeMs: stat.mtimeMs });
         }
       }

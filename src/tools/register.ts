@@ -20,16 +20,17 @@ import { registerPackTool } from './pack.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LANGUAGES } from '../languages.js';
-import type { LanguageId, SymbolKind, SymbolRow } from '../types.js';
+import type { FileLang, LanguageId, SymbolKind, SymbolRow } from '../types.js';
 
 const KIND_VALUES = [
   'function', 'method', 'constructor', 'class', 'interface', 'trait', 'struct', 'enum',
   'enum_member', 'type_alias', 'variable', 'constant', 'property', 'field', 'namespace',
-  'module', 'signal', 'macro', 'impl',
+  'module', 'signal', 'macro', 'impl', 'blueprint_function', 'event_dispatcher',
 ] as const;
 
-// derived from the language registry so new languages are filterable for free
-const LANG_VALUES = LANGUAGES.map((l) => l.id) as [LanguageId, ...LanguageId[]];
+// derived from the language registry so new languages are filterable for free;
+// 'uasset' is the synthetic lang of Unreal Blueprint symbol rows
+const LANG_VALUES: [FileLang, ...FileLang[]] = ['uasset', ...LANGUAGES.map((l) => l.id)];
 
 export function registerTools(server: McpServer, ctx: AppContext): void {
   registerGraphTools(server, ctx);

@@ -7,6 +7,7 @@ const configFileSchema = z
     include: z.array(z.string()).default([]),
     exclude: z.array(z.string()).default([]),
     maxFileBytes: z.number().int().positive().default(2_000_000),
+    maxAssetFileBytes: z.number().int().positive().default(64_000_000),
     watch: z.boolean().default(true),
     lsp: z
       .object({
@@ -36,6 +37,8 @@ export interface AtlasConfig {
   exclude: string[];
   /** Files larger than this are skipped (generated bundles, minified JS). */
   maxFileBytes: number;
+  /** Size cap for binary engine assets (.uasset/.umap), which routinely exceed maxFileBytes. */
+  maxAssetFileBytes: number;
   /** Watch the workspace and reindex on change while serving (default true). */
   watch: boolean;
   /**
@@ -78,6 +81,7 @@ export function loadConfig(rootInput: string): AtlasConfig {
     include: fileValues.include ?? [],
     exclude: fileValues.exclude ?? [],
     maxFileBytes: fileValues.maxFileBytes ?? 2_000_000,
+    maxAssetFileBytes: fileValues.maxAssetFileBytes ?? 64_000_000,
     watch: fileValues.watch ?? true,
     lsp: {
       enabled: fileValues.lsp?.enabled ?? true,

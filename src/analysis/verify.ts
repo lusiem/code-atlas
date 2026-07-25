@@ -90,7 +90,8 @@ export async function verifyChanges(
 
   for (const change of changes) {
     const file = ctx.store.getFileByPath(change.path);
-    const lang = file?.lang ?? languageForPath(change.path)?.id;
+    const stored = file?.lang;
+    const lang = stored && stored !== 'uasset' ? stored : languageForPath(change.path)?.id;
     const extractor = lang ? extractorFor(lang) : undefined;
 
     // old side, re-extracted from the HEAD blob

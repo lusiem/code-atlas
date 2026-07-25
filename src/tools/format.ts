@@ -82,6 +82,11 @@ export function readSnippet(
   endLine: number,
   maxLines = 40,
 ): string {
+  // Blueprint symbols anchor to synthetic lines inside a binary asset — there
+  // is no source to show
+  if (/\.(uasset|umap)$/i.test(relPath)) {
+    return `binary asset — open ${relPath} in Unreal Editor`;
+  }
   const text = readFileSync(join(root, relPath), 'utf8');
   const lines = text.split(/\r?\n/);
   const from = Math.max(0, startLine - 1);

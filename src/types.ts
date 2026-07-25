@@ -26,6 +26,14 @@ export type LanguageId =
   | 'vue'
   | 'svelte';
 
+/**
+ * Languages a `files` row may carry: real grammars plus synthetic entries for
+ * non-source files that still contribute symbols (Unreal Blueprint assets).
+ * Synthetic entries must NOT appear in LANGUAGES — the scanner/extractor never
+ * routes them; their rows are written by the asset pipeline.
+ */
+export type FileLang = LanguageId | 'uasset';
+
 export type SymbolKind =
   | 'function'
   | 'method'
@@ -45,7 +53,10 @@ export type SymbolKind =
   | 'module'
   | 'signal'
   | 'macro'
-  | 'impl';
+  | 'impl'
+  // Unreal Blueprint members (synthetic 'uasset' files)
+  | 'blueprint_function'
+  | 'event_dispatcher';
 
 /** How a type relates to a base named in its declaration. */
 export type BaseKind = 'extends' | 'implements';
@@ -152,7 +163,7 @@ export interface SymbolRow {
   id: number;
   fileId: number;
   path: string;
-  lang: LanguageId;
+  lang: FileLang;
   name: string;
   qualifiedName: string;
   kind: SymbolKind;
