@@ -341,7 +341,11 @@ export function registerGraphTools(server: McpServer, ctx: AppContext): void {
         const deps = ctx.store.dependenciesOf(file.id);
         if (deps.length === 0) return text(`${rel}: no imports`);
         const lines = deps.map(
-          (d) => `${rel}:${d.startLine}  ${d.specifier}  ->  ${d.resolvedPath ?? '(external)'}`,
+          (d) => {
+            // what exactly A takes from B — stored since v1, never surfaced until now
+            const names = d.names.length > 0 ? `  { ${d.names.slice(0, 8).join(', ')}${d.names.length > 8 ? `, +${d.names.length - 8}` : ''} }` : '';
+            return `${rel}:${d.startLine}  ${d.specifier}  ->  ${d.resolvedPath ?? '(external)'}${names}`;
+          },
         );
         return text(pageFor('get_dependencies', args, lines, { sticky: [`imports of ${rel}:`] }));
       }

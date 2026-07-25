@@ -5,6 +5,7 @@ import type { EdgeKind } from '../types.js';
 import { emptyGraphNote, text } from './format.js';
 import { CALL_KINDS, TYPE_KINDS, findSymbol, shortestCallPath, symbolArgs } from './graph.js';
 import { clampToBudget, maxTokensArg } from './tokens.js';
+import { dirOf } from './paths.js';
 
 function fence(
   header: string,
@@ -153,11 +154,6 @@ function renderSymbolGraph(
   lines.push(`  classDef focus stroke-width:3px`);
   lines.push(`  class ${nodes.id(String(rootId))} focus`);
   return lines;
-}
-
-function dirOf(path: string): string {
-  const i = path.lastIndexOf('/');
-  return i === -1 ? '' : path.slice(0, i);
 }
 
 function renderImports(

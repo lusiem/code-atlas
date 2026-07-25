@@ -1,10 +1,9 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { AppContext } from '../context.js';
 import type { LanguageId, SymbolRow } from '../types.js';
 import { LANGUAGES } from '../languages.js';
+import { entryPointPathSet } from '../analysis/entrypoints.js';
 import { fileChurn } from '../git/churn.js';
 import { formatSymbolLine, normalizeRel, paginationFooter, text } from './format.js';
 import { cursorArg, maxTokensArg, pageFor } from './tokens.js';
@@ -37,26 +36,6 @@ function isLifecycle(sym: SymbolRow): boolean {
   return sym.name === 'main';
 }
 
-/** Paths package.json names as entry points (main/bin/exports) — callers live outside the index. */
-function entryPointPaths(root: string): Set<string> {
-  const out = new Set<string>();
-  const norm = (p: unknown): void => {
-    if (typeof p === 'string') out.add(p.replace(/^\.\//, ''));
-    else if (p && typeof p === 'object') for (const v of Object.values(p)) norm(v);
-  };
-  try {
-    const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as Record<string, unknown>;
-    norm(pkg['main']);
-    norm(pkg['bin']);
-    norm(pkg['exports']);
-  } catch {
-    // no package.json — nothing to exclude
-  }
-  return out;
-}
-
-const ENTRY_BASENAME = /^(main|__main__|index|app|server|cli)\.[^.]+$/;
-
 export function registerHealthTools(server: McpServer, ctx: AppContext): void {
   server.registerTool(
     'find_dead_code',
@@ -87,7 +66,8 @@ export function registerHealthTools(server: McpServer, ctx: AppContext): void {
         limit: 2000,
       };
       const { handlerIds, fileIds: routeFileIds } = ctx.store.routeAnchors();
-      const entries = entryPointPaths(ctx.config.root);
+      // every tier at once: manifests, main symbols, engine projects, conventions
+      const entries = entryPointPathSet(ctx);
       const files = new Map(ctx.store.listFiles().map((f) => [f.path, f]));
 
       const keep = (s: SymbolRow): boolean => {
@@ -96,8 +76,6 @@ export function registerHealthTools(server: McpServer, ctx: AppContext): void {
         const file = files.get(s.path);
         if (file && routeFileIds.has(file.id)) return false; // decorator-routed files
         if (entries.has(s.path)) return false;
-        const base = s.path.slice(s.path.lastIndexOf('/') + 1);
-        if (ENTRY_BASENAME.test(base) && s.path.split('/').length <= 2) return false;
         return true;
       };
 

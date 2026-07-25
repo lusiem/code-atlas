@@ -1,20 +1,21 @@
-src/db/store.ts (typescript, 168 symbols)
-depth limited to 0 to fit ~2500 tokens — 150 nested members collapsed; raise max_tokens or pass max_depth for them
-22: interface FileRecord #163  (+5 members)
-31: interface SymbolSearchOptions #169  (+6 members)
-40: variable SYMBOL_SELECT = `… [private] #176
-48: class Store #177  (+79 members)
-1369: interface ImportRow #257  (+7 members)
-1379: interface SymbolLite #265  (+11 members)
-1393: interface OccurrenceRow #277  (+6 members)
-1402: interface EdgeInsert #284  (+5 members)
-1410: interface ReferenceRow #290  (+8 members)
-1421: interface EdgeRow #299  (+9 members)
-1433: interface DependencyRow #309  (+3 members)
-1439: interface AssetRecord #313  (+5 members)
-1447: interface AssetRefInsert #319  (+3 members)
-1453: interface AssetRefRow #323  (+3 members)
-1459: function normalize(rows: SymbolRow[]): SymbolRow[] [private] #327
-1465: function toFtsQuery(query: string): string | null [private] #328
-1474: function escapeLike(s: string): string [private] #329
-1479: function computeQualifiedNames(extraction: FileExtraction): string[] #330
+src/db/store.ts (typescript, 182 symbols)
+depth limited to 0 to fit ~2500 tokens — 163 nested members collapsed; raise max_tokens or pass max_depth for them
+22: interface FileRecord #229  (+5 members)
+31: interface SymbolSearchOptions #235  (+6 members)
+40: variable SYMBOL_SELECT = `… [private] #242
+48: class Store #243  (+91 members)
+1528: interface ImportRow #335  (+7 members)
+1538: interface SymbolLite #343  (+11 members)
+1552: interface OccurrenceRow #355  (+6 members)
+1561: interface EdgeInsert #362  (+5 members)
+1569: interface ReferenceRow #368  (+8 members)
+1580: interface EdgeRow #377  (+9 members)
+1592: interface DependencyRow #387  (+4 members)
+1600: interface AssetRecord #392  (+5 members)
+1608: interface AssetRefInsert #398  (+3 members)
+1614: interface AssetRefRow #402  (+3 members)
+1620: function normalize(rows: SymbolRow[]): SymbolRow[] [private] #406
+1626: function toFtsQuery(query: string): string | null [private] #407
+1635: function escapeLike(s: string): string [private] #408
+1640: function safeNames(json: string): string[] [private] #409
+1650: function computeQualifiedNames(extraction: FileExtraction): string[] #410

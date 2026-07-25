@@ -19,6 +19,10 @@ import { registerGraphTools } from './graph.js';
 import { registerHealthTools } from './health.js';
 import { registerImpactTool } from './impact.js';
 import { registerPackTool } from './pack.js';
+import { registerRepoMapTool } from './repomap.js';
+import { detectEntryPoints } from '../analysis/entrypoints.js';
+import { inventoryExternals } from '../analysis/externals.js';
+import { dirAtDepth } from './paths.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LANGUAGES } from '../languages.js';
@@ -43,14 +47,15 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
   registerPackTool(server, ctx);
   registerHealthTools(server, ctx);
   registerFrameworkTools(server, ctx);
+  registerRepoMapTool(server, ctx);
 
   server.registerTool(
     'project_overview',
     {
       title: 'Project overview',
       description:
-        'High-level map of the indexed workspace: languages, file/symbol counts, and index freshness. ' +
-        'Call this first in a session to orient yourself.',
+        'Cheap orientation router: languages, file/symbol counts, index freshness, top-level layout, ' +
+        'entry-point and dependency counts. Call repo_map next for the annotated architecture map.',
       inputSchema: {},
     },
     async () => {
@@ -83,7 +88,31 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
         lines.push('', 'frameworks:');
         for (const r of routeStats) lines.push(`  ${r.framework}: ${r.n} routes`);
       }
+      // cheap orientation, all bounded queries — the expensive ranking lives in repo_map
+      const byTopDir = new Map<string, number>();
+      for (const f of store.listFiles()) {
+        const top = dirAtDepth(f.path, 1) || '(root)';
+        byTopDir.set(top, (byTopDir.get(top) ?? 0) + 1);
+      }
+      if (byTopDir.size > 0) {
+        const top = [...byTopDir.entries()].sort((a, b) => b[1] - a[1]);
+        lines.push(
+          '',
+          `layout: ${top.slice(0, 6).map(([d, n]) => `${d}/ ${n}`).join(' · ')}` +
+            (top.length > 6 ? ` · (+${top.length - 6} more)` : ''),
+        );
+      }
+      const entries = detectEntryPoints(ctx, { limit: 3 });
+      if (entries.length > 0) {
+        lines.push(`entry points: ${entries.map((e) => e.path).join(', ')}`);
+      }
+      const third = inventoryExternals(ctx).packages.filter((p) => p.classification === 'external');
+      if (third.length > 0) {
+        lines.push(`external packages: ${third.length} — ${third.slice(0, 5).map((p) => p.key).join(', ')}`);
+      }
+
       lines.push('', `extractors active: ${supportedLanguages().join(', ')}`);
+      lines.push('next: repo_map for the annotated architecture map (path_prefix + depth to zoom)');
       return text(lines.join('\n'));
     },
   );

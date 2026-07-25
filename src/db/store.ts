@@ -936,14 +936,15 @@ export class Store {
 
   /** Files this file imports (resolved), plus unresolved/external specifiers. */
   dependenciesOf(fileId: number): DependencyRow[] {
-    return this.db
+    const rows = this.db
       .prepare(
-        `SELECT i.specifier, i.start_line AS startLine, f.path AS resolvedPath
+        `SELECT i.specifier, i.start_line AS startLine, f.path AS resolvedPath, i.names
          FROM imports i LEFT JOIN files f ON f.id = i.resolved_file_id
          WHERE i.file_id = ?
          ORDER BY i.start_line`,
       )
-      .all(fileId) as DependencyRow[];
+      .all(fileId) as Array<Omit<DependencyRow, 'names'> & { names: string }>;
+    return rows.map((r) => ({ ...r, names: safeNames(r.names) }));
   }
 
   /** Files that import this file. */
@@ -969,6 +970,164 @@ export class Store {
          ORDER BY src, dst`,
       )
       .all() as Array<{ src: string; dst: string }>;
+  }
+
+  /**
+   * Real byte size per file. `files.size` has been written since v1 and never read
+   * back until now — `hotspots` approximates size with MAX(end_line) only because
+   * this query did not exist.
+   */
+  fileSizes(): Map<string, number> {
+    const rows = this.db.prepare(`SELECT path, size FROM files`).all() as Array<{ path: string; size: number }>;
+    return new Map(rows.map((r) => [r.path, r.size]));
+  }
+
+  symbolCountsByFile(): Map<number, number> {
+    const rows = this.db
+      .prepare(`SELECT file_id AS fileId, COUNT(*) AS n FROM symbols GROUP BY file_id`)
+      .all() as Array<{ fileId: number; n: number }>;
+    return new Map(rows.map((r) => [r.fileId, r.n]));
+  }
+
+  /** Internal import edges as raw file-id pairs — no join, no DISTINCT, no ORDER BY. */
+  importPairIds(): Array<{ src: number; dst: number }> {
+    return this.db
+      .prepare(
+        `SELECT file_id AS src, resolved_file_id AS dst FROM imports WHERE resolved_file_id IS NOT NULL`,
+      )
+      .all() as Array<{ src: number; dst: number }>;
+  }
+
+  /** Imports that resolved to nothing in the workspace — i.e. third-party or stdlib. */
+  externalImports(pathPrefix?: string): Array<{ specifier: string; names: string[]; path: string; lang: FileLang }> {
+    const where = pathPrefix ? `AND f.path LIKE ? ESCAPE '\\'` : '';
+    const params = pathPrefix ? [`${escapeLike(pathPrefix)}%`] : [];
+    const rows = this.db
+      .prepare(
+        `SELECT i.specifier, i.names, f.path, f.lang
+         FROM imports i JOIN files f ON f.id = i.file_id
+         WHERE i.resolved_file_id IS NULL ${where}`,
+      )
+      .all(...params) as Array<{ specifier: string; names: string; path: string; lang: FileLang }>;
+    return rows.map((r) => ({ ...r, names: safeNames(r.names) }));
+  }
+
+  /**
+   * Declared base type names that never resolved to an indexed symbol — the
+   * framework surface a repo sits on (`extends React.Component`, `: MonoBehaviour`).
+   * Stored in `symbols.bases` since v1 and never surfaced by any tool.
+   */
+  baseTypeCounts(pathPrefix?: string, limit = 20): Array<{ name: string; n: number }> {
+    const where = pathPrefix ? `AND f.path LIKE ? ESCAPE '\\'` : '';
+    const params = pathPrefix ? [`${escapeLike(pathPrefix)}%`] : [];
+    const rows = this.db
+      .prepare(
+        `SELECT s.bases, s.id FROM symbols s JOIN files f ON f.id = s.file_id
+         WHERE s.bases IS NOT NULL ${where}`,
+      )
+      .all(...params) as Array<{ bases: string; id: number }>;
+    const resolved = new Set(
+      (this.db
+        .prepare(`SELECT DISTINCT src_symbol_id AS id FROM edges WHERE kind IN ('extends','implements')`)
+        .all() as Array<{ id: number }>).map((r) => r.id),
+    );
+    const counts = new Map<string, number>();
+    for (const row of rows) {
+      if (resolved.has(row.id)) continue; // this symbol's bases did resolve
+      let parsed: Array<{ name?: string }>;
+      try {
+        parsed = JSON.parse(row.bases) as Array<{ name?: string }>;
+      } catch {
+        continue;
+      }
+      for (const b of parsed) {
+        if (b.name) counts.set(b.name, (counts.get(b.name) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()]
+      .map(([name, n]) => ({ name, n }))
+      .sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1))
+      .slice(0, limit);
+  }
+
+  /** Distinct SOURCE FILES with an incoming call edge, per target symbol. */
+  callFanInByFile(): Map<number, number> {
+    const rows = this.db
+      .prepare(
+        `SELECT e.dst_symbol_id AS id, COUNT(DISTINCT s.file_id) AS n
+         FROM edges e JOIN symbols s ON s.id = e.src_symbol_id
+         WHERE e.kind = 'calls' GROUP BY e.dst_symbol_id`,
+      )
+      .all() as Array<{ id: number; n: number }>;
+    return new Map(rows.map((r) => [r.id, r.n]));
+  }
+
+  typeFanIn(): Map<number, number> {
+    const rows = this.db
+      .prepare(
+        `SELECT dst_symbol_id AS id, COUNT(*) AS n FROM edges
+         WHERE kind IN ('extends','implements') GROUP BY dst_symbol_id`,
+      )
+      .all() as Array<{ id: number; n: number }>;
+    return new Map(rows.map((r) => [r.id, r.n]));
+  }
+
+  fileImportFanIn(): Map<number, number> {
+    const rows = this.db
+      .prepare(
+        `SELECT resolved_file_id AS fileId, COUNT(DISTINCT file_id) AS n
+         FROM imports WHERE resolved_file_id IS NOT NULL GROUP BY resolved_file_id`,
+      )
+      .all() as Array<{ fileId: number; n: number }>;
+    return new Map(rows.map((r) => [r.fileId, r.n]));
+  }
+
+  occurrenceCount(): number {
+    return (this.db.prepare(`SELECT COUNT(*) AS n FROM occurrences`).get() as { n: number }).n;
+  }
+
+  /** Resolved-reference counts, floored to drop the long tail of one-off hits. */
+  resolvedRefCounts(minHits: number): Map<number, number> {
+    const rows = this.db
+      .prepare(
+        `SELECT resolved_symbol_id AS id, COUNT(*) AS n FROM occurrences
+         WHERE resolved_symbol_id IS NOT NULL
+         GROUP BY resolved_symbol_id HAVING n >= ?`,
+      )
+      .all(minHits) as Array<{ id: number; n: number }>;
+    return new Map(rows.map((r) => [r.id, r.n]));
+  }
+
+  /** Lean projection for ranking — never materialise SymbolRow for a whole repo. */
+  rankCandidates(
+    kinds: string[],
+    pathPrefix?: string,
+  ): Array<{ id: number; fileId: number; kind: string; isExported: number; hasDoc: number }> {
+    const marks = kinds.map(() => '?').join(',');
+    const where = pathPrefix ? `AND f.path LIKE ? ESCAPE '\\'` : '';
+    const params: Array<string | number> = [...kinds];
+    if (pathPrefix) params.push(`${escapeLike(pathPrefix)}%`);
+    return this.db
+      .prepare(
+        `SELECT s.id, s.file_id AS fileId, s.kind, s.is_exported AS isExported,
+                (s.doc_comment IS NOT NULL) AS hasDoc
+         FROM symbols s JOIN files f ON f.id = s.file_id
+         WHERE s.kind IN (${marks}) ${where}`,
+      )
+      .all(...params) as Array<{ id: number; fileId: number; kind: string; isExported: number; hasDoc: number }>;
+  }
+
+  /** Symbols named `main`/`Main` in languages where that is the process entry point. */
+  mainSymbols(): Array<{ id: number; path: string; lang: FileLang; startLine: number }> {
+    return this.db
+      .prepare(
+        `SELECT s.id, f.path, f.lang, s.start_line AS startLine
+         FROM symbols s JOIN files f ON f.id = s.file_id
+         WHERE s.kind IN ('function','method')
+           AND ((f.lang IN ('go','c','cpp','rust','zig','swift','dart') AND s.name = 'main')
+             OR (f.lang IN ('java','kotlin','c_sharp','scala') AND s.name IN ('main','Main')))`,
+      )
+      .all() as Array<{ id: number; path: string; lang: FileLang; startLine: number }>;
   }
 
   countsByLanguage(): Array<{ lang: LanguageId; files: number; symbols: number }> {
@@ -1434,6 +1593,8 @@ export interface DependencyRow {
   specifier: string;
   startLine: number;
   resolvedPath: string | null;
+  /** Bound names from the import statement — `[]` when the language binds a module, not names. */
+  names: string[];
 }
 
 export interface AssetRecord {
@@ -1473,6 +1634,16 @@ function toFtsQuery(query: string): string | null {
 
 function escapeLike(s: string): string {
   return s.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+/** `imports.names` JSON, tolerating a malformed row rather than failing the query. */
+function safeNames(json: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(json);
+    return Array.isArray(parsed) ? (parsed as string[]) : [];
+  } catch {
+    return [];
+  }
 }
 
 /** parent-chain qualified names, e.g. `ClassName.method`. */

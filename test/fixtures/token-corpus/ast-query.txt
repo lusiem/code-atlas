@@ -1,3 +1,9 @@
+src/analysis/entrypoints.ts:12 @name  EntryPoint
+src/analysis/externals.ts:8 @name  ExternalPackage
+src/analysis/externals.ts:18 @name  ExternalsInventory
+src/analysis/externals.ts:174 @name  Acc
+src/analysis/importance.ts:48 @name  RankedSymbol
+src/analysis/importance.ts:58 @name  ImportanceModel
 src/analysis/similarity.ts:10 @name  SimilarHit
 src/analysis/similarity.ts:16 @name  SimilarResult
 src/analysis/tests-for.ts:12 @name  TestHit
@@ -8,24 +14,18 @@ src/config.ts:31 @name  AtlasConfig
 src/context.ts:9 @name  AppContext
 src/db/store.ts:22 @name  FileRecord
 src/db/store.ts:31 @name  SymbolSearchOptions
-src/db/store.ts:1369 @name  ImportRow
-src/db/store.ts:1379 @name  SymbolLite
-src/db/store.ts:1393 @name  OccurrenceRow
-src/db/store.ts:1402 @name  EdgeInsert
-src/db/store.ts:1410 @name  ReferenceRow
-src/db/store.ts:1421 @name  EdgeRow
-src/db/store.ts:1433 @name  DependencyRow
-src/db/store.ts:1439 @name  AssetRecord
-src/db/store.ts:1447 @name  AssetRefInsert
-src/db/store.ts:1453 @name  AssetRefRow
+src/db/store.ts:1528 @name  ImportRow
+src/db/store.ts:1538 @name  SymbolLite
+src/db/store.ts:1552 @name  OccurrenceRow
+src/db/store.ts:1561 @name  EdgeInsert
+src/db/store.ts:1569 @name  ReferenceRow
+src/db/store.ts:1580 @name  EdgeRow
+src/db/store.ts:1592 @name  DependencyRow
+src/db/store.ts:1600 @name  AssetRecord
+src/db/store.ts:1608 @name  AssetRefInsert
+src/db/store.ts:1614 @name  AssetRefRow
 src/embeddings/chunker.ts:10 @name  ExtractedChunk
 src/embeddings/embedder.ts:11 @name  EmbedderOpts
 src/embeddings/model.ts:15 @name  ModelPreset
 src/embeddings/model.ts:55 @name  EmbeddingBackend
-src/embeddings/model.ts:62 @name  TransformersModule
-src/embeddings/model.ts:74 @name  FeatureExtractor
-src/embeddings/search.ts:4 @name  SemanticHit
-src/embeddings/search.ts:13 @name  SemanticResult
-src/engines/detect.ts:17 @name  AssetInfo
-src/engines/godot.ts:10 @name  SceneNode
-(hit limit=30 after 15/121 files — narrow with path_prefix)
+(hit limit=30 after 15/126 files — narrow with path_prefix)

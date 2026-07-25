@@ -1,5 +1,5 @@
 state: ready
-files: 142/142 processed, 142 (re)indexed, 0 removed
-last sweep: started 2026-07-25T07:27:17.148Z, took 996 ms
-last resolution (full, 142 files): 426/728 imports, 15794/38609 occurrences considered, 1642 edges written
+files: 147/147 processed, 147 (re)indexed, 0 removed
+last sweep: started 2026-07-25T07:33:38.299Z, took 956 ms
+last resolution (full, 147 files): 446/752 imports, 16700/40721 occurrences considered, 1727 edges written
 watcher: off (refresh via reindex or restart)

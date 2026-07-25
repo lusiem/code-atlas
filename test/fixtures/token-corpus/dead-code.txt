@@ -1,42 +1,49 @@
 (structural index: reflection, dependency injection, string-keyed lookups, and external consumers are invisible — verify before deleting)
-unreferenced symbols: 4 candidate(s)
-method Store.listOccurrenceRows — listOccurrenceRows(): OccurrenceRow[]  (src/db/store.ts:526) #200
+unreferenced symbols: 5 candidate(s)
+method Store.listOccurrenceRows — listOccurrenceRows(): OccurrenceRow[]  (src/db/store.ts:526) #266
     dead (high confidence)
-method FeatureExtractor.dispose — dispose(): Promise<void> [private]  (src/embeddings/model.ts:79) #394
+method FeatureExtractor.dispose — dispose(): Promise<void> [private]  (src/embeddings/model.ts:79) #474
     possibly dead — 9 same-name usage(s) elsewhere (dynamic dispatch?)
-method Watcher.settle — async settle(): Promise<void>  (src/indexer/watcher.ts:84) #803
+method Watcher.settle — async settle(): Promise<void>  (src/indexer/watcher.ts:84) #883
     dead (high confidence)
-method LspClient.filesChanged — filesChanged(relPaths: string[]): void  (src/lsp/client.ts:249) #859
+method LspClient.filesChanged — filesChanged(relPaths: string[]): void  (src/lsp/client.ts:249) #939
     possibly dead — 2 same-name usage(s) elsewhere (dynamic dispatch?)
+function ancestorDirs — function ancestorDirs(path: string): string[]  (src/tools/paths.ts:25) #1378
+    dead (high confidence)
 test-only files (18 unreferenced helper(s)):
-  function callText — async function callText(name: string, args: Record<string, unknown> = {}): Promise<string> [private]  (test/engines.test.ts:170) #1423
-  function callText — async function callText(name: string, args: Record<string, unknown> = {}): Promise<string> [private]  (test/engines.test.ts:227) #1425
-  function add_score — func add_score(points):  (test/fixtures/godot-sample/autoload/game_state.gd:5) #1452
-  class Player — class_name Player  (test/fixtures/godot-sample/player.gd:2) #1453
-  constant HudScene — const HudScene = preload("res://player.tscn")  (test/fixtures/godot-sample/player.gd:9) #1456
-  class Repository — class Repository:  (test/fixtures/py-sample/app.py:18) #1462
-  method Repository._private_helper — def _private_helper(self): [private]  (test/fixtures/py-sample/app.py:30) #1466
-  class Child — class Child(BlockNode):  (test/fixtures/py-sample/pkg/child.py:4) #1467
-  method Child.rebuild — def rebuild(self):  (test/fixtures/py-sample/pkg/child.py:9) #1469
-  function report — function report(x: number): number  (test/fixtures/ts-sample/src/calculator.ts:12) #1474
-unused exports (referenced only inside their own file): 20
-  function configurePragmas — function configurePragmas(db: Database): void  (src/db/schema.ts:92) #157
-  function runtimeDir — function runtimeDir(): string  (src/embeddings/model.ts:38) #381
-  function modelsDir — function modelsDir(): string  (src/embeddings/model.ts:42) #382
-  function nodePath — function nodePath(node: SceneNode, all: SceneNode[]): string  (src/engines/godot.ts:105) #438
-  function extractMetaGuid — function extractMetaGuid(relPath: string, source: string): AssetRefInsert[]  (src/engines/unity.ts:23) #451
-  class Reader — class Reader  (src/engines/unreal-uasset.ts:102) #516
-  function readSummary — function readSummary(r: Reader): UassetSummary | { reason: 'not-uasset' | 'cooked' }  (src/engines/unreal-uasset.ts:194) #532
-  function readNameTable — function readNameTable(r: Reader, s: UassetSummary): string[]  (src/engines/unreal-uasset.ts:270) #533
-  function readImportTable — function readImportTable(r: Reader, s: UassetSummary, names: string[]): UassetImport[]  (src/engines/unreal-uasset.ts:281) #534
-  function readExportTable — function readExportTable(r: Reader, s: UassetSummary, names: string[]): UassetExport[]  (src/engines/unreal-uasset.ts:307) #535
-  function readAssetRegistryTags — function readAssetRegistryTags( r: Reader, s: UassetSummary, ): { assetClass: string | null; tags: Map<string, string> }  (src/engines/unreal-uasset.ts:342) #536
-  function readPropertyTag — function readPropertyTag(r: Reader, pkg: UassetPackage, end: number): PropertyTag | null  (src/engines/unreal-uasset.ts:425) #546
-  function seekExportProps — function seekExportProps(r: Reader, pkg: UassetPackage, serialOffset: number): void  (src/engines/unreal-uasset.ts:491) #550
-  function findOnPath — function findOnPath(names: string[]): string | null  (src/lsp/acquire.ts:20) #818
-  function findJava — function findJava(): string | null  (src/lsp/acquire.ts:49) #820
-  function javaMajor — function javaMajor(javaCmd: string): Promise<number | null>  (src/lsp/acquire.ts:58) #821
-  function findDotnet — function findDotnet(): string | null  (src/lsp/acquire.ts:73) #822
-  function namePosition — function namePosition(ctx: AppContext, sym: SymbolRow): LspPosition | null  (src/lsp/overlay.ts:19) #893
-  function loadLanguage — async function loadLanguage(id: LanguageId): Promise<Language>  (src/parsing/loader.ts:29) #1185
-  function kindPrefix — function kindPrefix(sym: Pick<SymbolRow, 'kind' | 'signature'>): string  (src/tools/format.ts:22) #1223
+  function callText — async function callText(name: string, args: Record<string, unknown> = {}): Promise<string> [private]  (test/engines.test.ts:170) #1538
+  function callText — async function callText(name: string, args: Record<string, unknown> = {}): Promise<string> [private]  (test/engines.test.ts:227) #1540
+  function add_score — func add_score(points):  (test/fixtures/godot-sample/autoload/game_state.gd:5) #1567
+  class Player — class_name Player  (test/fixtures/godot-sample/player.gd:2) #1568
+  constant HudScene — const HudScene = preload("res://player.tscn")  (test/fixtures/godot-sample/player.gd:9) #1571
+  class Repository — class Repository:  (test/fixtures/py-sample/app.py:18) #1577
+  method Repository._private_helper — def _private_helper(self): [private]  (test/fixtures/py-sample/app.py:30) #1581
+  class Child — class Child(BlockNode):  (test/fixtures/py-sample/pkg/child.py:4) #1582
+  method Child.rebuild — def rebuild(self):  (test/fixtures/py-sample/pkg/child.py:9) #1584
+  function report — function report(x: number): number  (test/fixtures/ts-sample/src/calculator.ts:12) #1589
+unused exports (referenced only inside their own file): 25
+  function manifestEntryPaths — function manifestEntryPaths(root: string): Map<string, string>  (src/analysis/entrypoints.ts:48) #90
+  function packageKey — function packageKey(specifier: string, lang: FileLang): { key: string; classification: PackageClass } | null  (src/analysis/externals.ts:50) #114
+  function declaredDependencies — function declaredDependencies(root: string): Map<string, string>  (src/analysis/externals.ts:121) #116
+  function configurePragmas — function configurePragmas(db: Database): void  (src/db/schema.ts:92) #223
+  function runtimeDir — function runtimeDir(): string  (src/embeddings/model.ts:38) #461
+  function modelsDir — function modelsDir(): string  (src/embeddings/model.ts:42) #462
+  function nodePath — function nodePath(node: SceneNode, all: SceneNode[]): string  (src/engines/godot.ts:105) #518
+  function extractMetaGuid — function extractMetaGuid(relPath: string, source: string): AssetRefInsert[]  (src/engines/unity.ts:23) #531
+  class Reader — class Reader  (src/engines/unreal-uasset.ts:102) #596
+  function readSummary — function readSummary(r: Reader): UassetSummary | { reason: 'not-uasset' | 'cooked' }  (src/engines/unreal-uasset.ts:194) #612
+  function readNameTable — function readNameTable(r: Reader, s: UassetSummary): string[]  (src/engines/unreal-uasset.ts:270) #613
+  function readImportTable — function readImportTable(r: Reader, s: UassetSummary, names: string[]): UassetImport[]  (src/engines/unreal-uasset.ts:281) #614
+  function readExportTable — function readExportTable(r: Reader, s: UassetSummary, names: string[]): UassetExport[]  (src/engines/unreal-uasset.ts:307) #615
+  function readAssetRegistryTags — function readAssetRegistryTags( r: Reader, s: UassetSummary, ): { assetClass: string | null; tags: Map<string, string> }  (src/engines/unreal-uasset.ts:342) #616
+  function readPropertyTag — function readPropertyTag(r: Reader, pkg: UassetPackage, end: number): PropertyTag | null  (src/engines/unreal-uasset.ts:425) #626
+  function seekExportProps — function seekExportProps(r: Reader, pkg: UassetPackage, serialOffset: number): void  (src/engines/unreal-uasset.ts:491) #630
+  function findOnPath — function findOnPath(names: string[]): string | null  (src/lsp/acquire.ts:20) #898
+  function findJava — function findJava(): string | null  (src/lsp/acquire.ts:49) #900
+  function javaMajor — function javaMajor(javaCmd: string): Promise<number | null>  (src/lsp/acquire.ts:58) #901
+  function findDotnet — function findDotnet(): string | null  (src/lsp/acquire.ts:73) #902
+  function namePosition — function namePosition(ctx: AppContext, sym: SymbolRow): LspPosition | null  (src/lsp/overlay.ts:19) #973
+  function loadLanguage — async function loadLanguage(id: LanguageId): Promise<Language>  (src/parsing/loader.ts:29) #1265
+  function kindPrefix — function kindPrefix(sym: Pick<SymbolRow, 'kind' | 'signature'>): string  (src/tools/format.ts:22) #1302
+  function buildDirTree — function buildDirTree( files: Array<{ id: number; path: string; lang: FileLang; isTest: boolean }>, sizes: Map<string, number>, symbolCounts: Map<number, number>, depth: number, ): { nodes: Map<string, DirNode>; fileToDir: Map<number, string> }  (src/tools/repomap.ts:63) #1412
+  function computeDirFan — function computeDirFan( pairs: Array<{ src: number; dst: number }>, fileToDir: Map<number, string>, nodes: Map<string, DirNode>, ): void  (src/tools/repomap.ts:105) #1413
