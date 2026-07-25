@@ -1,19 +1,21 @@
-function renderOutlineBudgeted.renderAt — renderAt = (limit: number): { lines: string[]; collapsed: number } => {…  (src/tools/format.ts:120) #1224
-function render — render = (v: 'full' | 'terse'): string[] =>… [private]  (test/tokens.test.ts:171) #1617
-function renderImports — function renderImports( ctx: AppContext, pathPrefix: string | null, granularity: 'auto' | 'file' | 'dir', maxNodes: number, maxTokens: number, ): ReturnType<typeof text> [private]  (src/tools/diagram.ts:163) #1211
-function renderSymbolGraph — function renderSymbolGraph( orientation: 'LR' | 'BT', rootId: number, labels: Map<number, NodeLabel>, edges: CollectedEdge[], labelEdgeKinds: boolean, ): string[] [private]  (src/tools/diagram.ts:134) #1209
-function renderImportsByDir — function renderImportsByDir( pairs: Array<{ src: string; dst: string }>, scope: string, maxNodes: number, maxTokens: number, ): ReturnType<typeof text> [private]  (src/tools/diagram.ts:223) #1212
-method BlockNode.render — def render(self):  (test/fixtures/py-sample/pkg/nodes.py:6) #1463
-function renderHierarchy — function renderHierarchy( ctx: AppContext, rootId: number, direction: 'out' | 'in', kinds: EdgeKind[], maxDepth: number, perNodeLimit: number, ): string[] [private]  (src/tools/graph.ts:100) #1249
-function renderHierarchy.walk — walk = (id: number, depth: number): void => {… [private]  (src/tools/graph.ts:110) #1250
-function renderOutline — function renderOutline(symbols: SymbolRow[], includeDocs = false): string[]  (src/tools/format.ts:88) #1222
-function renderOutlineBudgeted — function renderOutlineBudgeted( symbols: SymbolRow[], maxTokens: number, opts?: { includeDocs?: boolean; maxDepth?: number }, ): { lines: string[]; depthShown: number; collapsed: number }  (src/tools/format.ts:109) #1223
-method BlockNode.super — def super(self):  (test/fixtures/py-sample/pkg/nodes.py:2) #1462
-property UassetName.number — number: number  (src/engines/unreal-uasset.ts:51) #479
-function cursorOf — function cursorOf(page: string): string | null [private]  (test/tokens.test.ts:11) #1615
-function arrow — function arrow(confidence: number, label?: string): string [private]  (src/tools/diagram.ts:63) #1199
-function lspCallHierarchy — async function lspCallHierarchy( ctx: AppContext, sym: SymbolRow, direction: 'in' | 'out', depth: number, perNode: number, ): Promise<string[] | null>  (src/lsp/overlay.ts:116) #900
-function formatSymbolLine — function formatSymbolLine( sym: SymbolRow, opts?: { includeDoc?: boolean; verbosity?: Verbosity }, ): string  (src/tools/format.ts:49) #1220
-function paginateText — function paginateText(body: string[], opts: PageOptions): string  (src/tools/tokens.ts:147) #1322
-function fitLines — function fitLines( render: (v: Verbosity) => string[], maxTokens: number, ): { lines: string[]; verbosity: Verbosity; note: string | null }  (src/tools/tokens.ts:215) #1323
-variable cursorArg — cursorArg = {…  (src/tools/tokens.ts:47) #1301
+function renderOutlineBudgeted.renderAt — renderAt = (limit: number): { lines: string[]; collapsed: number } => {…  (src/tools/format.ts:120) #1228
+function render — render = (v: 'full' | 'terse'): string[] =>… [private]  (test/tokens.test.ts:174) #1628
+function renderImports — function renderImports( ctx: AppContext, pathPrefix: string | null, granularity: 'auto' | 'file' | 'dir', maxNodes: number, maxTokens: number, ): ReturnType<typeof text> [private]  (src/tools/diagram.ts:163) #1215
+function renderSymbolGraph — function renderSymbolGraph( orientation: 'LR' | 'BT', rootId: number, labels: Map<number, NodeLabel>, edges: CollectedEdge[], labelEdgeKinds: boolean, ): string[] [private]  (src/tools/diagram.ts:134) #1213
+function renderImportsByDir — function renderImportsByDir( pairs: Array<{ src: string; dst: string }>, scope: string, maxNodes: number, maxTokens: number, ): ReturnType<typeof text> [private]  (src/tools/diagram.ts:223) #1216
+function registerTools.render — render = (verbosity: 'full' | 'terse'): string[] => {…  (src/tools/register.ts:419) #1303
+method BlockNode.render — def render(self):  (test/fixtures/py-sample/pkg/nodes.py:6) #1472
+function renderHierarchy — function renderHierarchy( ctx: AppContext, rootId: number, direction: 'out' | 'in', kinds: EdgeKind[], maxDepth: number, perNodeLimit: number, ): string[] [private]  (src/tools/graph.ts:108) #1254
+function renderHierarchy.walk — walk = (id: number, depth: number): void => {… [private]  (src/tools/graph.ts:118) #1255
+function renderOutline — function renderOutline(symbols: SymbolRow[], includeDocs = false): string[]  (src/tools/format.ts:88) #1226
+function renderOutlineBudgeted — function renderOutlineBudgeted( symbols: SymbolRow[], maxTokens: number, opts?: { includeDocs?: boolean; maxDepth?: number }, ): { lines: string[]; depthShown: number; collapsed: number }  (src/tools/format.ts:109) #1227
+method BlockNode.super — def super(self):  (test/fixtures/py-sample/pkg/nodes.py:2) #1471
+property UassetName.number — number: number  (src/engines/unreal-uasset.ts:51) #481
+function cursorOf — function cursorOf(page: string): string | null [private]  (test/tokens.test.ts:11) #1626
+function arrow — function arrow(confidence: number, label?: string): string [private]  (src/tools/diagram.ts:63) #1203
+function lspCallHierarchy — async function lspCallHierarchy( ctx: AppContext, sym: SymbolRow, direction: 'in' | 'out', depth: number, perNode: number, ): Promise<string[] | null>  (src/lsp/overlay.ts:116) #904
+method Store.symbolsForDirectory — symbolsForDirectory( prefix: string, opts: { recursive: boolean; exportedOnly: boolean; limit: number }, ): SymbolRow[]  (src/db/store.ts:437) #193
+function formatSymbolLine — function formatSymbolLine( sym: SymbolRow, opts?: { includeDoc?: boolean; verbosity?: Verbosity }, ): string  (src/tools/format.ts:49) #1224
+function paginateText — function paginateText(body: string[], opts: PageOptions): string  (src/tools/tokens.ts:161) #1330
+function fitLines — function fitLines( render: (v: Verbosity) => string[], maxTokens: number, ): { lines: string[]; verbosity: Verbosity; note: string | null }  (src/tools/tokens.ts:250) #1332
+variable cursorArg — cursorArg = {…  (src/tools/tokens.ts:61) #1309

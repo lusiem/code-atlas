@@ -6,7 +6,7 @@ import type { AppContext } from '../context.js';
 import { assetForPath } from '../engines/detect.js';
 import { parseScene, type SceneNode } from '../engines/godot.js';
 import { normalizeRel, text } from './format.js';
-import { clampText, maxTokensArg } from './tokens.js';
+import { cursorArg, maxTokensArg, pageFor } from './tokens.js';
 
 /** Depth of a node from its `parent` attribute ('' root, '.' root child, 'A/B' deeper). */
 function depthOf(node: SceneNode): number {
@@ -36,6 +36,7 @@ export function registerEngineTools(server: McpServer, ctx: AppContext): void {
       inputSchema: {
         path: z.string().describe('scene file path, relative to the workspace root'),
         ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -71,7 +72,7 @@ export function registerEngineTools(server: McpServer, ctx: AppContext): void {
           );
         }
       }
-      return text(clampText(lines.join('\n'), args.max_tokens));
+      return text(pageFor('get_scene_structure', args, lines.slice(1), { sticky: [lines[0]!] }));
     },
   );
 
@@ -87,6 +88,7 @@ export function registerEngineTools(server: McpServer, ctx: AppContext): void {
       inputSchema: {
         target: z.string().describe('e.g. "player.gd", "res://player.gd", "Content/BP_Player.uasset", "/Game/BP_Player", or "ReceiveBeginPlay"'),
         ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -141,7 +143,7 @@ export function registerEngineTools(server: McpServer, ctx: AppContext): void {
         const target = resolved ? `${resolved} (guid ${r.target.slice(0, 8)}…)` : r.target;
         return `${r.path} (${r.engine} ${r.kind})  ${r.targetKind}: ${target}${r.detail ? `  — ${r.detail}` : ''}`;
       });
-      return text(clampText(lines.join('\n'), args.max_tokens));
+      return text(pageFor('find_asset_references', args, lines));
     },
   );
 
@@ -161,6 +163,7 @@ export function registerEngineTools(server: McpServer, ctx: AppContext): void {
           .describe('marker to search: "BlueprintCallable", "UPROPERTY", "[SerializeField]", "@export", "signal"'),
         limit: z.number().int().min(1).max(200).default(50),
         ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -196,8 +199,8 @@ export function registerEngineTools(server: McpServer, ctx: AppContext): void {
       }
 
       if (lines.length === 0) return text(`no reflection markers matching "${spec}"`);
-      const footer = lines.length >= args.limit ? `\n(hit limit=${args.limit})` : '';
-      return text(clampText(lines.join('\n') + footer, args.max_tokens));
+      const footer = lines.length >= args.limit ? `(hit limit=${args.limit})` : undefined;
+      return text(pageFor('search_reflection', args, lines, { ...(footer ? { tailNote: footer } : {}) }));
     },
   );
 }

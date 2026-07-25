@@ -8,7 +8,7 @@ import type { LanguageId } from '../types.js';
 import { LANGUAGES } from '../languages.js';
 import { formatSymbolLine, text } from './format.js';
 import { findSymbol, symbolArgs } from './graph.js';
-import { clampText, maxTokensArg } from './tokens.js';
+import { cursorArg, fitLines, maxTokensArg, pageFor } from './tokens.js';
 
 export function registerAgentTools(server: McpServer, ctx: AppContext): void {
   server.registerTool(
@@ -27,6 +27,7 @@ export function registerAgentTools(server: McpServer, ctx: AppContext): void {
           .describe('ignore call edges below this confidence'),
         limit: z.number().int().min(1).max(200).default(30),
         ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -68,7 +69,9 @@ export function registerAgentTools(server: McpServer, ctx: AppContext): void {
       }
       const omitted = result.hits.length - direct.length - viaImports.length;
       if (omitted > 0) lines.push(`(+${omitted} more — raise limit)`);
-      return text(clampText(lines.join('\n'), args.max_tokens));
+      // the target line is sticky: a later page of hits is meaningless without it
+      const [header, ...rest] = lines;
+      return text(pageFor('tests_for_symbol', args, rest, { sticky: [header!] }));
     },
   );
 
@@ -85,6 +88,7 @@ export function registerAgentTools(server: McpServer, ctx: AppContext): void {
         files: z.array(z.string()).optional()
           .describe('changed files to check (workspace-relative); omitted = uncommitted git diff'),
         ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -98,7 +102,7 @@ export function registerAgentTools(server: McpServer, ctx: AppContext): void {
         lines.push('');
         for (const f of result.findings) lines.push(`${f.severity} ${f.message}`);
       }
-      return text(clampText(lines.join('\n'), args.max_tokens));
+      return text(pageFor('verify_changes', args, lines.slice(1), { sticky: [lines[0]!] }));
     },
   );
 
@@ -119,6 +123,7 @@ export function registerAgentTools(server: McpServer, ctx: AppContext): void {
           .describe('cosine floor for embedding hits (the text fallback uses its own)'),
         lang: z.enum(LANGUAGES.map((l) => l.id) as [LanguageId, ...LanguageId[]]).optional(),
         ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -142,13 +147,18 @@ export function registerAgentTools(server: McpServer, ctx: AppContext): void {
       if (symbol) lines.push(`similar to ${symbol.kind} ${symbol.qualifiedName} (${symbol.path}:${symbol.startLine}):`, '');
       if (result.hits.length === 0) {
         lines.push('no similar code found above the similarity floor');
-      } else {
-        for (const h of result.hits) {
-          lines.push(`[${h.metric === 'cosine' ? 'cos' : 'jaccard'} ${h.score.toFixed(2)}] ${formatSymbolLine(h.symbol)}`);
-        }
+        return text(lines.join('\n'));
       }
-      if (result.note) lines.push('', `(${result.note})`);
-      return text(clampText(lines.join('\n'), args.max_tokens));
+      const fitted = fitLines(
+        (v) =>
+          result.hits.map(
+            (h) => `[${h.metric === 'cosine' ? 'cos' : 'jaccard'} ${h.score.toFixed(2)}] ${formatSymbolLine(h.symbol, { verbosity: v })}`,
+          ),
+        args.max_tokens,
+      );
+      // the metric note is provenance for every line below it
+      const sticky = [...lines, result.note ? `(${result.note})` : '', fitted.note ?? ''].filter(Boolean);
+      return text(pageFor('find_similar_code', args, fitted.lines, { sticky }));
     },
   );
 }

@@ -1,21 +1,21 @@
-function clampToBudget  (src/tools/tokens.ts:71-84) #1310
+function clampToBudget  (src/tools/tokens.ts:85-98) #1318
 lang: typescript   exported: true
 signature: function clampToBudget( lines: string[], maxTokens: number, ): { text: string; omittedLines: number }
 
 Keeps whole lines until the budget is spent. Always keeps at least one line so a
 tiny budget still returns an answer instead of only a truncation notice.
 
-71│ export function clampToBudget(
-72│   lines: string[],
-73│   maxTokens: number,
-74│ ): { text: string; omittedLines: number } {
-75│   let spent = 0;
-76│   let kept = 0;
-77│   for (const line of lines) {
-78│     const cost = estimateTokens(line) + 1; // +1 for the newline join
-79│     if (kept > 0 && spent + cost > maxTokens) break;
-80│     spent += cost;
-81│     kept++;
-82│   }
-83│   return { text: lines.slice(0, kept).join('\n'), omittedLines: lines.length - kept };
-84│ }
+85│ export function clampToBudget(
+86│   lines: string[],
+87│   maxTokens: number,
+88│ ): { text: string; omittedLines: number } {
+89│   let spent = 0;
+90│   let kept = 0;
+91│   for (const line of lines) {
+92│     const cost = estimateTokens(line) + 1; // +1 for the newline join
+93│     if (kept > 0 && spent + cost > maxTokens) break;
+94│     spent += cost;
+95│     kept++;
+96│   }
+97│   return { text: lines.slice(0, kept).join('\n'), omittedLines: lines.length - kept };
+98│ }

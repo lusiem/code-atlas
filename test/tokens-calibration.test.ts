@@ -45,7 +45,6 @@ describe('estimateTokens calibration (gpt-4o tokenizer)', () => {
       real += encode(text).length;
     }
     const ratio = est / real;
-    // eslint-disable-next-line no-console
     console.log(`estimateTokens/actual over ${files.length} captures: ${ratio.toFixed(3)}`);
     expect(ratio).toBeGreaterThanOrEqual(1);
     expect(ratio).toBeLessThanOrEqual(1.45);

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { AppContext } from '../context.js';
 import type { RouteRow } from '../types.js';
 import { formatSymbolLine, paginationFooter, text } from './format.js';
-import { clampText, maxTokensArg } from './tokens.js';
+import { cursorArg, maxTokensArg, pageFor } from './tokens.js';
 
 const FRAMEWORK_VALUES = [
   'express', 'fastify', 'nestjs', 'fastapi', 'flask', 'django',
@@ -60,6 +60,7 @@ export function registerFrameworkTools(server: McpServer, ctx: AppContext): void
         limit: z.number().int().min(1).max(500).default(50),
         offset: z.number().int().min(0).default(0),
         ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -82,10 +83,10 @@ export function registerFrameworkTools(server: McpServer, ctx: AppContext): void
         return text('no routes match the given filters');
       }
       const lines = rows.map((r) => routeLine(ctx, r));
-      return text(clampText(
-        lines.join('\n') + paginationFooter(rows.length, args.limit, args.offset),
-        args.max_tokens,
-      ));
+      const footer = paginationFooter(rows.length, args.limit, args.offset);
+      return text(pageFor('list_routes', args, lines, {
+        ...(footer ? { tailNote: footer.replace(/^\n/, '') } : {}),
+      }));
     },
   );
 
@@ -99,6 +100,8 @@ export function registerFrameworkTools(server: McpServer, ctx: AppContext): void
         'Returns the handler symbol (#id chains into call_hierarchy / change_impact).',
       inputSchema: {
         url: z.string().min(1).describe('request path, optionally prefixed with a verb: "GET /users/7"'),
+        ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -129,7 +132,7 @@ export function registerFrameworkTools(server: McpServer, ctx: AppContext): void
       }
       const lines = hits.slice(0, 10).map((r) => routeLine(ctx, r));
       if (hits.length > 10) lines.push(`(+${hits.length - 10} more matches)`);
-      return text(lines.join('\n'));
+      return text(pageFor('find_route', args, lines));
     },
   );
 }

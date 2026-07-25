@@ -1,167 +1,20 @@
-src/db/store.ts (typescript, 166 symbols)
-22: interface FileRecord #163
-  23: property id: number #164
-  24: property path: string #165
-  25: property lang: FileLang #166
-  26: property hash: string #167
-  28: property isTest: boolean #168
-31: interface SymbolSearchOptions #169
-  32: property kind?: SymbolKind #170
-  33: property lang?: FileLang #171
-  34: property pathPrefix?: string #172
-  35: property exportedOnly?: boolean #173
-  36: property limit: number #174
-  37: property offset: number #175
+src/db/store.ts (typescript, 168 symbols)
+depth limited to 0 to fit ~2500 tokens — 150 nested members collapsed; raise max_tokens or pass max_depth for them
+22: interface FileRecord #163  (+5 members)
+31: interface SymbolSearchOptions #169  (+6 members)
 40: variable SYMBOL_SELECT = `… [private] #176
-48: class Store #177
-  49: field readonly db: Database #178
-  51: field readonly vecAccel: boolean #179
-  58: field private vecIdxDims: number | null = null #180
-  60: constructor constructor(dbPath: string) #181
-  92: method private tryCreateVecIdx(dims: number): boolean #182
-  129: method close(): void #183
-  133: method getMeta(key: string): string | undefined #184
-  140: method setMeta(key: string, value: string): void #185
-  146: method getFileByPath(path: string): FileRecord | undefined #186
-  152: method listFiles(): FileRecord[] #187
-  162: method replaceFile( meta: { path: string; lang: FileLang; hash: string; size: number; mtimeMs: number; isTest: boolean; }, extraction: FileExtraction, chunks: ExtractedChunk[] = [], routes: ExtractedRoute[] = [], ): number #188
-  319: method removeFile(path: string): void #189
-  330: method private deleteFileRows(fileId: number): void #190
-  354: method searchSymbols(query: string, opts: SymbolSearchOptions): SymbolRow[] #191
-  402: method symbolsByExactName(name: string, limit = 10): SymbolRow[] #192
-  431: method symbolsForFile(fileId: number): SymbolRow[] #193
-  438: method getSymbolById(id: number): SymbolRow | undefined #194
-  446: method symbolAt(fileId: number, line: number, col: number): SymbolRow | undefined #195
-  462: method listImportRows(): ImportRow[] #196
-  472: method applyImportResolutions(resolutions: Array<{ id: number; fileId: number | null }>): void #197
-  480: method listSymbolsLite(): SymbolLite[] #198
-  496: method listOccurrenceRows(): OccurrenceRow[] #199
-  509: method occurrenceAt( fileId: number, line: number, col: number | null, ): { name: string; startCol: number; resolvedSymbolId: number | null; confidence: number | null } | undefined #200
-  532: method listOccurrenceRowsForFiles(fileIds: Iterable<number>): OccurrenceRow[] #201
-  543: method symbolNamesInFiles(fileIds: Iterable<number>): Set<string> #202
-  553: method filesImporting(fileIds: Iterable<number>): Set<number> #203
-  565: method filesWithOccurrenceNames(names: Iterable<string>): Set<number> #204
-  576: method clearResolutionsForFiles(fileIds: Iterable<number>): void #205
-  587: method clearIndexEdgesFromFiles(fileIds: Iterable<number>): void #206
-  600: method applyOccurrenceResolutions( resolutions: Array<{ id: number; symbolId: number; confidence: number }>, ): void #207
-  617: method applyResolutionPass( scope: Iterable<number> | null, occResolutions: Array<{ id: number; symbolId: number; confidence: number }>, edges: EdgeInsert[], ): void #208
-  639: method clearEdges(provenance: EdgeProvenance): void #209
-  643: method deleteEdge(srcSymbolId: number, dstSymbolId: number, kind: EdgeKind): void #210
-  650: method lowConfidenceCallEdges( maxConfidence: number, limit: number, after?: { src: number; dst: number }, ): Array<{ srcSymbolId: number; dstSymbolId: number; confidence: number }> #211
-  671: method callOccurrenceForEdge( fileId: number, dstSymbolId: number, startLine: number, endLine: number, ): { startLine: number; startCol: number } | undefined #212
-  688: method insertEdges(edges: EdgeInsert[]): void #213
-  709: method referencesTo(symbolId: number, name: string, limit: number, offset: number): ReferenceRow[] #214
-  727: method deadCandidates(opts: { kinds: string[]; lang?: LanguageId; pathPrefix?: string; limit: number; }): SymbolRow[] #215
-  759: method internalOnlyExports(opts: { kinds: string[]; lang?: LanguageId; pathPrefix?: string; limit: number; }): SymbolRow[] #216
-  798: method nameOccurrenceCounts(names: Iterable<string>, unresolvedOnly: boolean): Map<string, number> #217
-  811: method namespaceFilePaths(lang: LanguageId): Map<string, string[]> #218
-  827: method fileLineCounts(): Map<string, number> #219
-  838: method routeAnchors(): { handlerIds: Set<number>; fileIds: Set<number> } #220
-  854: method unresolvedOccurrencesOfName( name: string, excludeFileId: number | null, limit = 20, ): Array<{ path: string; startLine: number; role: string }> #221
-  870: method edgesFor(symbolId: number, direction: 'out' | 'in', kinds: EdgeKind[]): EdgeRow[] #222
-  888: method dependenciesOf(fileId: number): DependencyRow[] #223
-  900: method dependentsOf(fileId: number): Array<{ path: string; specifier: string; startLine: number }> #224
-  912: method importPairs(): Array<{ src: string; dst: string }> #225
-  924: method countsByLanguage(): Array<{ lang: LanguageId; files: number; symbols: number }> #226
-  934: method stats(): { files: number; symbols: number; imports: number; occurrences: number; edges: number } #227
-    935: function one = (sql: string) => (this.db.prepare(sql).get() as { n: number }).n #228
-  947: method embeddingStats(): { chunks: number; embedded: number } #229
-    948: function one = (sql: string) => (this.db.prepare(sql).get() as { n: number }).n #230
-  956: method pendingChunks(limit: number): Array<{ id: number; content: string }> #231
-  962: method writeChunkVectors(rows: Array<{ chunkId: number; vector: Float32Array }>): void #232
-  991: method vectorForSymbol(symbolId: number): Float32Array | null #233
-  1003: method chunkContentForSymbol(symbolId: number): string | null #234
-  1011: method allChunks(lang?: LanguageId): Array<{ id: number; symbolId: number; content: string }> #235
-  1019: method resetEmbeddings(): void #236
-  1033: method knnChunks( query: Float32Array, k: number, lang?: LanguageId, ): Array<{ chunkId: number; symbolId: number; score: number }> #237
-  1109: method getAssetByPath(path: string): AssetRecord | undefined #238
-  1115: method listAssets(): AssetRecord[] #239
-  1121: method replaceAsset( meta: { path: string; kind: string; engine: string; hash: string }, refs: AssetRefInsert[], ): void #240
-  1141: method removeAsset(path: string): void #241
-  1149: method refsForAsset(assetId: number): AssetRefRow[] #242
-  1158: method assetRefsOfKinds(kinds: string[]): Array<{ path: string } & AssetRefRow> #243
-  1172: method assetsReferencing(targets: string[]): Array<AssetRecord & AssetRefRow> #244
-  1186: method assetStats(): Array<{ engine: string; kind: string; n: number }> #245
-  1194: method routeStats(): Array<{ framework: FrameworkId; n: number }> #246
-  1200: method listRoutes(opts: { framework?: FrameworkId; method?: string; pathContains?: string; limit: number; offset: number; }): RouteRow[] #247
-  1236: method routesWithUnresolvedHandlers(fileIds?: Iterable<number>): Array<{ id: number; fileId: number; handlerName: string; }> #248
-  1253: method setRouteHandler(routeId: number, symbolId: number): void #249
-  1258: method routesForSymbols(symbolIds: Iterable<number>): Map<number, Array<{ method: string; path: string }>> #250
-  1274: method guidForPath(path: string): string | null #251
-  1285: method pathForGuid(guid: string): string | null #252
-  1293: method symbolsWithSignatureLike(needle: string, lang: LanguageId | undefined, limit: number): SymbolRow[] #253
-  1308: method symbolsWithDocLike(needle: string, limit: number): SymbolRow[] #254
-1319: interface ImportRow #255
-  1320: property id: number #256
-  1321: property fileId: number #257
-  1322: property path: string #258
-  1323: property lang: LanguageId #259
-  1324: property specifier: string #260
-  1325: property names: string[] #261
-  1326: property resolvedFileId: number | null #262
-1329: interface SymbolLite #263
-  1330: property id: number #264
-  1331: property fileId: number #265
-  1332: property name: string #266
-  1333: property kind: SymbolKind #267
-  1334: property parentSymbolId: number | null #268
-  1335: property isExported: boolean #269
-  1336: property startLine: number #270
-  1337: property startCol: number #271
-  1338: property endLine: number #272
-  1339: property endCol: number #273
-  1340: property bases: SymbolBase[] #274
-1343: interface OccurrenceRow #275
-  1344: property id: number #276
-  1345: property fileId: number #277
-  1346: property name: string #278
-  1347: property role: OccurrenceRole #279
-  1348: property startLine: number #280
-  1349: property startCol: number #281
-1352: interface EdgeInsert #282
-  1353: property srcSymbolId: number #283
-  1354: property dstSymbolId: number #284
-  1355: property kind: EdgeKind #285
-  1356: property confidence: number #286
-  1357: property provenance: EdgeProvenance #287
-1360: interface ReferenceRow #288
-  1361: property id: number #289
-  1362: property path: string #290
-  1363: property name: string #291
-  1364: property role: OccurrenceRole #292
-  1365: property startLine: number #293
-  1366: property startCol: number #294
-  1367: property resolvedSymbolId: number | null #295
-  1368: property confidence: number | null #296
-1371: interface EdgeRow #297
-  1372: property symbolId: number #298
-  1373: property name: string #299
-  1374: property qualifiedName: string #300
-  1375: property symbolKind: SymbolKind #301
-  1376: property path: string #302
-  1377: property startLine: number #303
-  1378: property edgeKind: EdgeKind #304
-  1379: property confidence: number #305
-  1380: property provenance: EdgeProvenance #306
-1383: interface DependencyRow #307
-  1384: property specifier: string #308
-  1385: property startLine: number #309
-  1386: property resolvedPath: string | null #310
-1389: interface AssetRecord #311
-  1390: property id: number #312
-  1391: property path: string #313
-  1392: property kind: string #314
-  1393: property engine: string #315
-  1394: property hash: string #316
-1397: interface AssetRefInsert #317
-  1398: property targetKind: string #318
-  1399: property target: string #319
-  1400: property detail: string | null #320
-1403: interface AssetRefRow #321
-  1404: property targetKind: string #322
-  1405: property target: string #323
-  1406: property detail: string | null #324
-1409: function normalize(rows: SymbolRow[]): SymbolRow[] [private] #325
-1415: function toFtsQuery(query: string): string | null [private] #326
-1424: function escapeLike(s: string): string [private] #327
-1429: function computeQualifiedNames(extraction: FileExtraction): string[] #328
+48: class Store #177  (+79 members)
+1369: interface ImportRow #257  (+7 members)
+1379: interface SymbolLite #265  (+11 members)
+1393: interface OccurrenceRow #277  (+6 members)
+1402: interface EdgeInsert #284  (+5 members)
+1410: interface ReferenceRow #290  (+8 members)
+1421: interface EdgeRow #299  (+9 members)
+1433: interface DependencyRow #309  (+3 members)
+1439: interface AssetRecord #313  (+5 members)
+1447: interface AssetRefInsert #319  (+3 members)
+1453: interface AssetRefRow #323  (+3 members)
+1459: function normalize(rows: SymbolRow[]): SymbolRow[] [private] #327
+1465: function toFtsQuery(query: string): string | null [private] #328
+1474: function escapeLike(s: string): string [private] #329
+1479: function computeQualifiedNames(extraction: FileExtraction): string[] #330

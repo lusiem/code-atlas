@@ -4,7 +4,7 @@ import type { AppContext } from '../context.js';
 import type { EdgeKind, SymbolRow } from '../types.js';
 import { lspCallHierarchy, lspReferences, relFromUri } from '../lsp/overlay.js';
 import { emptyGraphNote, formatSymbolLine, normalizeRel, paginationFooter, text } from './format.js';
-import { clampText, maxTokensArg } from './tokens.js';
+import { cursorArg, maxTokensArg, pageFor } from './tokens.js';
 
 /** Shared `symbol_id | path+line | name` target schema for graph tools. */
 export const symbolArgs = {
@@ -63,6 +63,14 @@ function confidenceTag(confidence: number, provenance: string): string {
 
 export const CALL_KINDS: EdgeKind[] = ['calls'];
 export const TYPE_KINDS: EdgeKind[] = ['extends', 'implements'];
+
+/**
+ * go_to_definition is bounded by construction everywhere except the LSP path,
+ * where an overload set or a generated header can return hundreds of locations.
+ * A hard cap costs nothing; a max_tokens field would cost schema tokens in every
+ * session to guard a case this narrow.
+ */
+const MAX_DEFINITIONS = 20;
 
 /** BFS over outgoing call edges; returns the symbol-id chain from -> to, or null. */
 export function shortestCallPath(
@@ -148,6 +156,7 @@ export function registerGraphTools(server: McpServer, ctx: AppContext): void {
         limit: z.number().int().min(1).max(500).default(50),
         offset: z.number().int().min(0).default(0),
         ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -163,11 +172,12 @@ export function registerGraphTools(server: McpServer, ctx: AppContext): void {
       const precise = args.role ? null : await lspReferences(ctx, sym);
       if (precise && precise.length > 0) {
         const shown = precise.slice(args.offset, args.offset + args.limit);
-        for (const r of shown) lines.push(`${r.path}:${r.line}:${r.col} (lsp)`);
-        return text(clampText(
-          lines.join('\n') + paginationFooter(shown.length, args.limit, args.offset),
-          args.max_tokens,
-        ));
+        const body = shown.map((r) => `${r.path}:${r.line}:${r.col} (lsp)`);
+        const footer = paginationFooter(shown.length, args.limit, args.offset);
+        return text(pageFor('find_references', args, body, {
+          sticky: lines,
+          ...(footer ? { tailNote: footer.replace(/^\n/, '') } : {}),
+        }));
       }
 
       let refs = ctx.store.referencesTo(sym.id, sym.name, args.limit + 1, args.offset);
@@ -177,17 +187,18 @@ export function registerGraphTools(server: McpServer, ctx: AppContext): void {
         return text(lines.join('\n'));
       }
       const shown = refs.slice(0, args.limit);
-      for (const r of shown) {
+      const body = shown.map((r) => {
         const status =
           r.resolvedSymbolId === sym.id
             ? `resolved ${r.confidence?.toFixed(2) ?? '?'}`
             : 'name match only';
-        lines.push(`${r.path}:${r.startLine}:${r.startCol} ${r.role} (${status})`);
-      }
-      return text(clampText(
-        lines.join('\n') + paginationFooter(shown.length, args.limit, args.offset),
-        args.max_tokens,
-      ));
+        return `${r.path}:${r.startLine}:${r.startCol} ${r.role} (${status})`;
+      });
+      const footer = paginationFooter(shown.length, args.limit, args.offset);
+      return text(pageFor('find_references', args, body, {
+        sticky: lines,
+        ...(footer ? { tailNote: footer.replace(/^\n/, '') } : {}),
+      }));
     },
   );
 
@@ -204,6 +215,7 @@ export function registerGraphTools(server: McpServer, ctx: AppContext): void {
         direction: z.enum(['in', 'out']).default('in'),
         depth: z.number().int().min(1).max(3).default(2),
         ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -215,12 +227,12 @@ export function registerGraphTools(server: McpServer, ctx: AppContext): void {
 
       const precise = await lspCallHierarchy(ctx, sym, direction, args.depth, 25);
       if (precise && precise.length > 0) {
-        return text(clampText(`${header}\n${precise.join('\n')}`, args.max_tokens));
+        return text(pageFor('call_hierarchy', args, precise, { sticky: [header] }));
       }
 
       const lines = renderHierarchy(ctx, sym.id, direction, CALL_KINDS, args.depth, 25);
       if (lines.length === 0) return text(`${header}\n${emptyGraphNote(sym, 'calls', direction)}`);
-      return text(clampText(`${header}\n${lines.join('\n')}`, args.max_tokens));
+      return text(pageFor('call_hierarchy', args, lines, { sticky: [header] }));
     },
   );
 
@@ -248,10 +260,15 @@ export function registerGraphTools(server: McpServer, ctx: AppContext): void {
         const col = args.col ?? occ?.startCol ?? 0;
         const locs = await client.definition(rel, { line: args.line - 1, character: col });
         if (locs && locs.length > 0) {
-          const lines = locs.map((loc) => {
+          // bounded by construction except here: a large C++/Java overload set can
+          // come back with hundreds of locations
+          const lines = locs.slice(0, MAX_DEFINITIONS).map((loc) => {
             const target = relFromUri(ctx, loc.uri);
             return `${target ?? loc.uri}:${loc.range.start.line + 1}:${loc.range.start.character} (lsp)`;
           });
+          if (locs.length > MAX_DEFINITIONS) {
+            lines.push(`(+${locs.length - MAX_DEFINITIONS} more definitions — an overload set or a generated header)`);
+          }
           return text(`definition of ${occ?.name ?? `${rel}:${args.line}`}:\n${lines.join('\n')}`);
         }
       }
@@ -287,6 +304,7 @@ export function registerGraphTools(server: McpServer, ctx: AppContext): void {
         direction: z.enum(['super', 'sub']).default('sub'),
         depth: z.number().int().min(1).max(5).default(3),
         ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -297,7 +315,7 @@ export function registerGraphTools(server: McpServer, ctx: AppContext): void {
       const lines = renderHierarchy(ctx, sym.id, dir, TYPE_KINDS, args.depth, 50);
       const header = `${args.direction === 'super' ? 'supertypes of' : 'subtypes of'} ${sym.kind} ${sym.qualifiedName} (${sym.path}:${sym.startLine}) #${sym.id}`;
       if (lines.length === 0) return text(`${header}\n${emptyGraphNote(sym, 'types', dir)}`);
-      return text(clampText(`${header}\n${lines.join('\n')}`, args.max_tokens));
+      return text(pageFor('type_hierarchy', args, lines, { sticky: [header] }));
     },
   );
 
@@ -312,6 +330,7 @@ export function registerGraphTools(server: McpServer, ctx: AppContext): void {
         path: z.string().describe('file path, relative to the workspace root'),
         direction: z.enum(['out', 'in']).default('out'),
         ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -324,12 +343,12 @@ export function registerGraphTools(server: McpServer, ctx: AppContext): void {
         const lines = deps.map(
           (d) => `${rel}:${d.startLine}  ${d.specifier}  ->  ${d.resolvedPath ?? '(external)'}`,
         );
-        return text(clampText(`imports of ${rel}:\n${lines.join('\n')}`, args.max_tokens));
+        return text(pageFor('get_dependencies', args, lines, { sticky: [`imports of ${rel}:`] }));
       }
       const dependents = ctx.store.dependentsOf(file.id);
       if (dependents.length === 0) return text(`${rel}: no files in the workspace import it`);
       const lines = dependents.map((d) => `${d.path}:${d.startLine}  (as "${d.specifier}")`);
-      return text(clampText(`files importing ${rel}:\n${lines.join('\n')}`, args.max_tokens));
+      return text(pageFor('get_dependencies', args, lines, { sticky: [`files importing ${rel}:`] }));
     },
   );
 

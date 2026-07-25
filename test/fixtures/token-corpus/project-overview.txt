@@ -1,9 +1,9 @@
 workspace: D:\dev\mcptools\code-atlas
 index: ready
-totals: 141 files, 1673 symbols, 722 imports, 37937 occurrences, 1007 graph edges
+totals: 142 files, 1684 symbols, 728 imports, 38609 occurrences, 1020 graph edges
 
 languages:
-  typescript: 120 files, 1557 symbols
+  typescript: 121 files, 1568 symbols
   javascript: 13 files, 85 symbols
   python: 3 files, 14 symbols
   gdscript: 2 files, 8 symbols

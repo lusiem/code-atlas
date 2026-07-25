@@ -218,6 +218,27 @@ export function paginateText(body: string[], opts: PageOptions): string {
 }
 
 /**
+ * `paginateText` bound to a tool's own argument object — the shape almost every call
+ * site wants. The args double as the cursor's identity, so a cursor replayed against
+ * different arguments is detected without each tool restating its inputs.
+ */
+export function pageFor(
+  tool: string,
+  args: Record<string, unknown> & { max_tokens: number; cursor?: string | undefined },
+  lines: string[],
+  opts?: { sticky?: string[] | undefined; tailNote?: string | undefined },
+): string {
+  return paginateText(lines, {
+    tool,
+    maxTokens: args.max_tokens,
+    cursor: args.cursor,
+    args,
+    ...(opts?.sticky ? { sticky: opts.sticky } : {}),
+    ...(opts?.tailNote ? { tailNote: opts.tailNote } : {}),
+  });
+}
+
+/**
  * Render at full detail when it fits; otherwise render everything terse rather than
  * truncating half the rows.
  *

@@ -7,7 +7,7 @@ import type { LanguageId, SymbolRow } from '../types.js';
 import { LANGUAGES } from '../languages.js';
 import { fileChurn } from '../git/churn.js';
 import { formatSymbolLine, normalizeRel, paginationFooter, text } from './format.js';
-import { clampText, maxTokensArg } from './tokens.js';
+import { cursorArg, maxTokensArg, pageFor } from './tokens.js';
 
 const LANG_VALUES = LANGUAGES.map((l) => l.id) as [LanguageId, ...LanguageId[]];
 
@@ -76,6 +76,7 @@ export function registerHealthTools(server: McpServer, ctx: AppContext): void {
         limit: z.number().int().min(1).max(200).default(50),
         offset: z.number().int().min(0).default(0),
         ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -143,11 +144,11 @@ export function registerHealthTools(server: McpServer, ctx: AppContext): void {
         }
       }
 
-      lines.push(
-        '',
-        '(structural index: reflection, dependency injection, string-keyed lookups, and external consumers are invisible — verify before deleting)',
-      );
-      return text(clampText(lines.filter((l) => l !== '').join('\n').replace(/\n{3,}/g, '\n\n'), args.max_tokens));
+      // the caveat is sticky: this list is a review list, not a delete list, and a
+      // later page must not arrive without that warning attached
+      const caveat =
+        '(structural index: reflection, dependency injection, string-keyed lookups, and external consumers are invisible — verify before deleting)';
+      return text(pageFor('find_dead_code', args, lines.filter((l) => l !== ''), { sticky: [caveat] }));
     },
   );
 
@@ -163,6 +164,7 @@ export function registerHealthTools(server: McpServer, ctx: AppContext): void {
         path_prefix: z.string().optional(),
         limit: z.number().int().min(1).max(100).default(20),
         ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -190,12 +192,11 @@ export function registerHealthTools(server: McpServer, ctx: AppContext): void {
         return text(lines.join('\n'));
       }
       const width = Math.min(60, Math.max(...rows.slice(0, args.limit).map((r) => r.path.length)));
-      for (const r of rows.slice(0, args.limit)) {
-        lines.push(
+      const body = rows.slice(0, args.limit).map(
+        (r) =>
           `${r.path.padEnd(width)}  ${String(r.commits).padStart(3)} commits  +${r.added}/-${r.deleted}  ~${r.lines} lines  score ${r.score.toFixed(0)}`,
-        );
-      }
-      return text(clampText(lines.join('\n'), args.max_tokens));
+      );
+      return text(pageFor('hotspots', args, body, { sticky: lines }));
     },
   );
 }

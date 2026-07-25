@@ -428,6 +428,36 @@ export class Store {
     return matches;
   }
 
+  /**
+   * Every symbol under a directory, in one query rather than N per-file lookups.
+   * Non-recursive means "no further `/` after the prefix" — direct children only.
+   * Ordered by path then position so the caller can group by file and render each
+   * group with the normal outline renderer.
+   */
+  symbolsForDirectory(
+    prefix: string,
+    opts: { recursive: boolean; exportedOnly: boolean; limit: number },
+  ): SymbolRow[] {
+    const like = `${prefix.replace(/\/$/, '')}/`;
+    const clauses = [`f.path LIKE ? ESCAPE '\\'`];
+    const params: Array<string | number> = [`${escapeLike(like)}%`];
+    if (!opts.recursive) {
+      // no '/' in the remainder after the prefix => the file sits directly here
+      clauses.push(`instr(substr(f.path, ?), '/') = 0`);
+      params.push(like.length + 1);
+    }
+    if (opts.exportedOnly) clauses.push('s.is_exported = 1');
+    params.push(opts.limit);
+    return normalize(
+      this.db
+        .prepare(
+          `${SYMBOL_SELECT} WHERE ${clauses.join(' AND ')}
+           ORDER BY f.path, s.start_line, s.start_col LIMIT ?`,
+        )
+        .all(...params) as SymbolRow[],
+    );
+  }
+
   symbolsForFile(fileId: number): SymbolRow[] {
     const rows = this.db
       .prepare(`${SYMBOL_SELECT} WHERE s.file_id = ? ORDER BY s.start_line, s.start_col`)

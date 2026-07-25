@@ -8,7 +8,7 @@ import type { EdgeKind, SymbolRow } from '../types.js';
 import { uncommittedChanges, type ChangedFile } from '../git/diff.js';
 import { findSymbol, symbolArgs } from './graph.js';
 import { normalizeRel, paginationFooter, text } from './format.js';
-import { clampText, maxTokensArg } from './tokens.js';
+import { cursorArg, maxTokensArg, pageFor } from './tokens.js';
 
 /** Edge kinds that propagate impact upward: callers, subtypes, overriders. */
 const IMPACT_KINDS: EdgeKind[] = ['calls', 'extends', 'implements', 'overrides'];
@@ -190,6 +190,7 @@ export function registerImpactTool(server: McpServer, ctx: AppContext): void {
         limit: z.number().int().min(1).max(500).default(100),
         offset: z.number().int().min(0).default(0),
         ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -311,17 +312,18 @@ export function registerImpactTool(server: McpServer, ctx: AppContext): void {
       }
       const shown = rows.slice(args.offset, args.offset + args.limit);
       const width = Math.min(60, Math.max(...shown.map((r) => r.path.length)));
-      for (const r of shown) {
+      const body = shown.map((r) => {
         const tag = r.isTest ? 'TEST ' : '     ';
         const route = routeTags.get(r.path);
-        lines.push(
-          `${tag}${r.path.padEnd(width)}  — via ${r.via} (depth ${r.depth})${route ? ` ${route}` : ''}`,
-        );
-      }
-      return text(clampText(
-        lines.join('\n') + paginationFooter(shown.length, args.limit, args.offset),
-        args.max_tokens,
-      ));
+        return `${tag}${r.path.padEnd(width)}  — via ${r.via} (depth ${r.depth})${route ? ` ${route}` : ''}`;
+      });
+      const footer = paginationFooter(shown.length, args.limit, args.offset);
+      // the seed/impact summary is sticky — a page of affected files means nothing
+      // without knowing what change produced it
+      return text(pageFor('change_impact', args, body, {
+        sticky: lines.filter((l) => l !== ''),
+        ...(footer ? { tailNote: footer.replace(/^\n/, '') } : {}),
+      }));
     },
   );
 }

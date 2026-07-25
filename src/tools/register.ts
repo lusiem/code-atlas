@@ -6,9 +6,11 @@ import { compileQuery, parse } from '../parsing/loader.js';
 import { semanticSearch } from '../embeddings/search.js';
 import { lspHoverFor } from '../lsp/overlay.js';
 import {
-  formatSymbolLine, normalizeRel, paginationFooter, readSnippet, renderOutline, text,
+  formatSymbolLine, normalizeRel, paginationFooter, readSnippet, renderOutlineBudgeted, text,
 } from './format.js';
-import { clampText, maxTokensArg } from './tokens.js';
+import {
+  cursorArg, estimateTokens, fitLines, maxTokensArg, pageFor, paginateText,
+} from './tokens.js';
 import { registerAgentTools } from './agent.js';
 import { registerDiagramTool } from './diagram.js';
 import { registerEngineTools } from './engines.js';
@@ -158,6 +160,8 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
         exported_only: z.boolean().optional().describe('only public/exported symbols'),
         limit: z.number().int().min(1).max(200).default(20),
         offset: z.number().int().min(0).default(0),
+        ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -170,8 +174,18 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
         offset: args.offset,
       });
       if (rows.length === 0) return text(`no symbols matching "${args.query}"`);
-      const body = rows.map((r) => formatSymbolLine(r)).join('\n');
-      return text(body + paginationFooter(rows.length, args.limit, args.offset));
+      const fitted = fitLines((v) => rows.map((r) => formatSymbolLine(r, { verbosity: v })), args.max_tokens);
+      const footer = paginationFooter(rows.length, args.limit, args.offset);
+      return text(
+        paginateText(fitted.lines, {
+          tool: 'search_symbols',
+          maxTokens: args.max_tokens,
+          cursor: args.cursor,
+          args: { query: args.query, kind: args.kind, lang: args.lang, path_prefix: args.path_prefix, exported_only: args.exported_only, limit: args.limit, offset: args.offset },
+          ...(fitted.note ? { sticky: [fitted.note] } : {}),
+          ...(footer ? { tailNote: footer.replace(/^\n/, '') } : {}),
+        }),
+      );
     },
   );
 
@@ -188,6 +202,8 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
         query: z.string().min(1).describe('what the code does, in plain language'),
         k: z.number().int().min(1).max(50).default(10),
         lang: z.enum(LANG_VALUES).optional(),
+        ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -195,12 +211,25 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
       if (result.hits.length === 0) {
         return text(`no matches for "${args.query}"${result.note ? `\n(${result.note})` : ''}`);
       }
-      const lines = result.hits.map((h) => {
-        const cos = h.cosine !== null ? ` cos=${h.cosine.toFixed(2)}` : '';
-        return `[${h.sources}${cos}] ${formatSymbolLine(h.symbol)}`;
-      });
-      if (result.note) lines.push(`(${result.note})`);
-      return text(lines.join('\n'));
+      const fitted = fitLines(
+        (v) =>
+          result.hits.map((h) => {
+            const cos = h.cosine !== null ? ` cos=${h.cosine.toFixed(2)}` : '';
+            return `[${h.sources}${cos}] ${formatSymbolLine(h.symbol, { verbosity: v })}`;
+          }),
+        args.max_tokens,
+      );
+      // the coverage hedge is sticky: it is the provenance of every line below it
+      const sticky = [result.note ? `(${result.note})` : '', fitted.note ?? ''].filter(Boolean);
+      return text(
+        paginateText(fitted.lines, {
+          tool: 'semantic_search',
+          maxTokens: args.max_tokens,
+          cursor: args.cursor,
+          args: { query: args.query, k: args.k, lang: args.lang },
+          ...(sticky.length > 0 ? { sticky } : {}),
+        }),
+      );
     },
   );
 
@@ -210,20 +239,84 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
       title: 'File outline',
       description:
         'Hierarchical outline of every definition in a file, with signatures — read the structure of a file ' +
-        'without reading its source. Set include_docs to also get first-line doc comments.',
+        'without reading its source. Pass a DIRECTORY instead of a file to get its public API surface in one ' +
+        'call rather than one call per file. Over budget, nesting depth is shed before any top-level symbol ' +
+        'is dropped, so the shape stays honest. Set include_docs to also get first-line doc comments.',
       inputSchema: {
-        path: z.string().describe('file path, relative to the workspace root'),
+        path: z.string().describe('file OR directory path, relative to the workspace root'),
         include_docs: z.boolean().default(false),
+        exported_only: z.boolean().optional()
+          .describe('directories default to true (public API surface); files default to false'),
+        recursive: z.boolean().default(false).describe('directory: include subdirectories'),
+        max_depth: z.number().int().min(0).max(10).optional()
+          .describe('cap nesting depth; members below it collapse into a (+N members) count'),
+        ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
-      const rel = normalizeRel(ctx, args.path);
+      const rel = normalizeRel(ctx, args.path).replace(/\/$/, '');
       const file = ctx.store.getFileByPath(rel);
-      if (!file) return text(`file not indexed: ${rel} (is the path relative to ${ctx.config.root}?)`);
-      const symbols = ctx.store.symbolsForFile(file.id);
-      if (symbols.length === 0) return text(`${rel}: no symbols extracted`);
-      const lines = renderOutline(symbols, args.include_docs);
-      return text(`${rel} (${file.lang}, ${symbols.length} symbols)\n${lines.join('\n')}`);
+      const pageArgs = {
+        tool: 'get_file_outline',
+        maxTokens: args.max_tokens,
+        cursor: args.cursor,
+        args: { path: rel, include_docs: args.include_docs, exported_only: args.exported_only, recursive: args.recursive, max_depth: args.max_depth },
+      };
+
+      if (file) {
+        const symbols = ctx.store.symbolsForFile(file.id);
+        if (symbols.length === 0) return text(`${rel}: no symbols extracted`);
+        const shown = args.exported_only ? symbols.filter((s) => s.isExported) : symbols;
+        const header = `${rel} (${file.lang}, ${symbols.length} symbols)`;
+        const budget = Math.max(1, args.max_tokens - estimateTokens(header) - 40);
+        const out = renderOutlineBudgeted(shown, budget, {
+          includeDocs: args.include_docs,
+          ...(args.max_depth !== undefined ? { maxDepth: args.max_depth } : {}),
+        });
+        const sticky = [header];
+        if (out.collapsed > 0) {
+          sticky.push(
+            `depth limited to ${out.depthShown} to fit ~${args.max_tokens} tokens — ${out.collapsed} nested members collapsed; raise max_tokens or pass max_depth for them`,
+          );
+        }
+        return text(paginateText(out.lines, { ...pageArgs, sticky }));
+      }
+
+      // not a file — try it as a directory
+      const exportedOnly = args.exported_only ?? true;
+      const symbols = ctx.store.symbolsForDirectory(rel, {
+        recursive: args.recursive,
+        exportedOnly,
+        limit: 4000,
+      });
+      if (symbols.length === 0) {
+        return text(
+          `not indexed: ${rel} — no such file, and no indexed symbols under it as a directory ` +
+            `(is the path relative to ${ctx.config.root}? try recursive=true, or exported_only=false)`,
+        );
+      }
+
+      const byFile = new Map<string, SymbolRow[]>();
+      for (const s of symbols) {
+        const list = byFile.get(s.path) ?? [];
+        list.push(s);
+        byFile.set(s.path, list);
+      }
+      const header =
+        `directory outline: ${rel} (${byFile.size} files, ${symbols.length} symbols, ` +
+        `exported_only=${exportedOnly}, ${args.recursive ? 'recursive' : 'non-recursive'})`;
+      const perFile = Math.max(1, Math.floor((args.max_tokens - estimateTokens(header) - 40) / byFile.size));
+      const body: string[] = [];
+      for (const [path, syms] of byFile) {
+        body.push('', `${path} (${syms[0]!.lang}, ${syms.length} symbols)`);
+        body.push(...renderOutlineBudgeted(syms, perFile, {
+          includeDocs: args.include_docs,
+          ...(args.max_depth !== undefined ? { maxDepth: args.max_depth } : {}),
+        }).lines);
+      }
+      const tailNote = args.recursive ? undefined : '(direct children only — pass recursive=true for subdirectories)';
+      return text(paginateText(body, { ...pageArgs, sticky: [header], ...(tailNote ? { tailNote } : {}) }));
     },
   );
 
@@ -239,7 +332,10 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
         path: z.string().optional().describe('with line: look up the innermost symbol at that position'),
         line: z.number().int().min(1).optional(),
         name: z.string().optional().describe('exact name; lists all matches if ambiguous'),
-        include_source: z.boolean().default(false).describe('append the symbol source (up to 60 lines)'),
+        include_source: z.boolean().default(false)
+          .describe('append the symbol source; a long body pages via cursor instead of being cut at 60 lines'),
+        ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -270,22 +366,37 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
       }
 
       const sym = targets[0]!;
-      const lines: string[] = [
+      // identity is sticky — it must survive any budget, or a paged response says
+      // nothing about which symbol it describes
+      const sticky: string[] = [
         `${sym.kind} ${sym.qualifiedName}  (${sym.path}:${sym.startLine}-${sym.endLine}) #${sym.id}`,
         `lang: ${sym.lang}   exported: ${sym.isExported}`,
       ];
-      if (sym.signature) lines.push(`signature: ${sym.signature}`);
+      if (sym.signature) sticky.push(`signature: ${sym.signature}`);
       if (sym.parentSymbolId !== null) {
         const parent = store.getSymbolById(sym.parentSymbolId);
-        if (parent) lines.push(`container: ${parent.kind} ${parent.qualifiedName} #${parent.id}`);
+        if (parent) sticky.push(`container: ${parent.kind} ${parent.qualifiedName} #${parent.id}`);
       }
-      if (sym.docComment) lines.push('', sym.docComment);
+
+      // budgeted, in sacrifice order: doc, then hover, then source
+      const body: string[] = [];
+      if (sym.docComment) body.push('', ...sym.docComment.split('\n'));
       const hover = await lspHoverFor(ctx, sym);
-      if (hover) lines.push('', `--- hover (lsp) ---`, hover);
+      if (hover) body.push('', `--- hover (lsp) ---`, ...hover.split('\n'));
       if (args.include_source) {
-        lines.push('', readSnippet(config.root, sym.path, sym.startLine, sym.endLine, 60));
+        // no line cap: the cursor pages a long body instead of truncating it
+        body.push('', ...readSnippet(config.root, sym.path, sym.startLine, sym.endLine, Number.MAX_SAFE_INTEGER).split('\n'));
       }
-      return text(lines.join('\n'));
+      if (body.length === 0) return text(sticky.join('\n'));
+      return text(
+        paginateText(body, {
+          tool: 'get_symbol_info',
+          maxTokens: args.max_tokens,
+          cursor: args.cursor,
+          args: { symbol_id: sym.id, include_source: args.include_source },
+          sticky,
+        }),
+      );
     },
   );
 
@@ -301,26 +412,33 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
         symbol_ids: z.array(z.number().int()).min(1).max(50),
         include_source: z.boolean().default(false).describe('append each definition (up to 20 lines)'),
         ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
-      const lines: string[] = [];
-      for (const id of args.symbol_ids) {
-        const sym = ctx.store.getSymbolById(id);
-        if (!sym) {
-          lines.push(`#${id}: no such symbol`);
-          continue;
-        }
-        lines.push(formatSymbolLine(sym, { includeDoc: true }));
-        if (args.include_source) {
-          try {
-            lines.push(readSnippet(ctx.config.root, sym.path, sym.startLine, sym.endLine, 20), '');
-          } catch {
-            lines.push('    (source unreadable)', '');
+      const render = (verbosity: 'full' | 'terse'): string[] => {
+        const lines: string[] = [];
+        for (const id of args.symbol_ids) {
+          const sym = ctx.store.getSymbolById(id);
+          if (!sym) {
+            lines.push(`#${id}: no such symbol`);
+            continue;
+          }
+          lines.push(formatSymbolLine(sym, { includeDoc: verbosity === 'full', verbosity }));
+          if (args.include_source) {
+            try {
+              lines.push(readSnippet(ctx.config.root, sym.path, sym.startLine, sym.endLine, 20), '');
+            } catch {
+              lines.push('    (source unreadable)', '');
+            }
           }
         }
-      }
-      return text(clampText(lines.join('\n'), args.max_tokens));
+        return lines;
+      };
+      const fitted = fitLines(render, args.max_tokens);
+      return text(pageFor('batch_symbols', args, fitted.lines, {
+        ...(fitted.note ? { sticky: [fitted.note] } : {}),
+      }));
     },
   );
 
@@ -340,6 +458,7 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
         path_prefix: z.string().optional(),
         limit: z.number().int().min(1).max(500).default(50),
         ...maxTokensArg,
+        ...cursorArg,
       },
     },
     async (args) => {
@@ -383,8 +502,8 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
       }
       if (results.length === 0) return text(`no matches in ${scanned} ${lang} files`);
       const footer =
-        results.length >= args.limit ? `\n(hit limit=${args.limit} after ${scanned}/${files.length} files — narrow with path_prefix)` : '';
-      return text(clampText(results.join('\n') + footer, args.max_tokens));
+        results.length >= args.limit ? `(hit limit=${args.limit} after ${scanned}/${files.length} files — narrow with path_prefix)` : undefined;
+      return text(pageFor('ast_query', args, results, { ...(footer ? { tailNote: footer } : {}) }));
     },
   );
 }

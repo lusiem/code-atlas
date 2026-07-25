@@ -247,7 +247,7 @@ describe('MCP server end-to-end', () => {
     expect(text).toContain('#999999: no such symbol');
   });
 
-  it('max_tokens truncates oversized output with a footer', async () => {
+  it('max_tokens truncates oversized output and offers a cursor', async () => {
     const full = await callText('ast_query', { pattern: '(identifier) @id', lang: 'typescript' });
     const clamped = await callText('ast_query', {
       pattern: '(identifier) @id',
@@ -255,8 +255,59 @@ describe('MCP server end-to-end', () => {
       max_tokens: 200,
     });
     expect(clamped.length).toBeLessThan(full.length);
-    expect(clamped).toContain('… truncated at ~200 tokens');
-    expect(clamped).toContain('raise max_tokens');
+    expect(clamped).toMatch(/… \d+ of \d+ lines omitted at ~200 tokens/);
+    expect(clamped).toContain('continue: cursor="');
+  });
+
+  it('a cursor resumes a truncated response without gaps or repeats', async () => {
+    const args = { pattern: '(identifier) @id', lang: 'typescript', max_tokens: 200 };
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    for (let guard = 0; guard < 40; guard++) {
+      const page: string = await callText('ast_query', { ...args, ...(cursor ? { cursor } : {}) });
+      seen.push(
+        ...page
+          .split('\n')
+          .filter((l) => l.startsWith('src/') || l.startsWith('test/')),
+      );
+      const next = /continue: cursor="([^"]+)"/.exec(page)?.[1];
+      if (!next) break;
+      cursor = next;
+    }
+    const whole = (await callText('ast_query', { pattern: '(identifier) @id', lang: 'typescript', max_tokens: 20000 }))
+      .split('\n')
+      .filter((l) => l.startsWith('src/') || l.startsWith('test/'));
+    expect(seen).toEqual(whole);
+  });
+
+  it('a cursor from another tool restarts instead of erroring', async () => {
+    const first = await callText('search_symbols', { query: 'a', max_tokens: 200 });
+    const stolen = /continue: cursor="([^"]+)"/.exec(first)?.[1];
+    if (!stolen) return; // fixture too small to truncate — nothing to assert
+    const out = await callText('ast_query', {
+      pattern: '(identifier) @id',
+      lang: 'typescript',
+      cursor: stolen,
+    });
+    expect(out).toContain('that cursor came from search_symbols');
+  });
+
+  it('get_file_outline sheds nesting depth before dropping top-level symbols', async () => {
+    const tight = await callText('get_file_outline', { path: 'src/calculator.ts', max_tokens: 200 });
+    const full = await callText('get_file_outline', { path: 'src/calculator.ts', max_tokens: 20000 });
+    // every top-level definition in the full outline survives the tight budget
+    const topLevel = full.split('\n').filter((l) => /^\d+: /.test(l));
+    for (const line of topLevel) {
+      const id = /#(\d+)/.exec(line)?.[1];
+      if (id) expect(tight).toContain(`#${id}`);
+    }
+  });
+
+  it('get_file_outline accepts a directory and returns the public API surface', async () => {
+    const out = await callText('get_file_outline', { path: 'src' });
+    expect(out).toContain('directory outline: src');
+    expect(out).toContain('src/calculator.ts');
+    expect(out).toContain('src/math.ts');
   });
 
   it('semantic_search degrades to keyword-only without an embedder', async () => {
