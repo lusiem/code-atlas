@@ -1,0 +1,19 @@
+callers of function formatSymbolLine (src/tools/format.ts:49) #1220
+  function findSymbol (src/tools/graph.ts:26) #1243 [index 0.90]
+    function registerAgentTools (src/tools/agent.ts:13) #1190 [index 0.90]
+    function registerDiagramTool (src/tools/diagram.ts:274) #1213 [index 0.90]
+    function registerImpactTool (src/tools/impact.ts:174) #1284 [index 0.90]
+    function registerPackTool (src/tools/pack.ts:34) #1293 [index 0.90]
+    function registerGraphTools (src/tools/graph.ts:136) #1251 [index 0.85]
+  function registerAgentTools (src/tools/agent.ts:13) #1190 [index 0.90]
+    (cycle — already shown)
+  function registerGraphTools (src/tools/graph.ts:136) #1251 [index 0.90]
+    (cycle — already shown)
+  function registerHealthTools (src/tools/health.ts:60) #1261 [index 0.90]
+    function registerTools (src/tools/register.ts:35) #1297 [index 0.90]
+  function registerPackTool (src/tools/pack.ts:34) #1293 [index 0.90]
+    (cycle — already shown)
+  function registerTools (src/tools/register.ts:35) #1297 [index 0.90]
+    (cycle — already shown)
+  function routeLine (src/tools/frameworks.ts:13) #1232 [index 0.90]
+    function registerFrameworkTools (src/tools/frameworks.ts:47) #1235 [index 0.85]

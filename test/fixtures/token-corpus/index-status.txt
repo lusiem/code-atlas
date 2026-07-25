@@ -1,0 +1,5 @@
+state: ready
+files: 141/141 processed, 141 (re)indexed, 0 removed
+last sweep: started 2026-07-25T07:11:47.420Z, took 939 ms
+last resolution (full, 141 files): 425/722 imports, 15510/37937 occurrences considered, 1619 edges written
+watcher: off (refresh via reindex or restart)

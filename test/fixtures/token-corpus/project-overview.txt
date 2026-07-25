@@ -1,0 +1,18 @@
+workspace: D:\dev\mcptools\code-atlas
+index: ready
+totals: 141 files, 1673 symbols, 722 imports, 37937 occurrences, 1007 graph edges
+
+languages:
+  typescript: 120 files, 1557 symbols
+  javascript: 13 files, 85 symbols
+  python: 3 files, 14 symbols
+  gdscript: 2 files, 8 symbols
+  c_sharp: 2 files, 5 symbols
+  cpp: 1 files, 4 symbols
+
+engine assets:
+  godot: 1 project, 2 scene
+  unity: 2 meta, 1 prefab, 1 unity_scene
+  unreal: 1 buildcs, 1 uproject
+
+extractors active: typescript, tsx, javascript, python, c, cpp, kotlin, rust, go, java, c_sharp, gdscript, php, ruby, lua, solidity, zig, nix, swift, scala, dart, terraform, pascal, vue, svelte
