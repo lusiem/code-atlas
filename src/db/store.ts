@@ -503,6 +503,26 @@ export class Store {
   }
 
   /**
+   * One keyset page of occurrences, ordered by id. The full-resolution pass uses
+   * this instead of `listOccurrenceRows` because materialising the whole table is
+   * what puts a large repo over the heap limit: ~620 B per row means a 19k-file
+   * C++ tree (~8M occurrences) needs ~5 GB for the array alone.
+   *
+   * Keyset rather than an open cursor on purpose — the resolver yields to the event
+   * loop between pages, and better-sqlite3 would fault if a watcher write landed
+   * while a statement iterator was still open. Same pattern as
+   * `lowConfidenceCallEdges`.
+   */
+  occurrenceRowsAfter(afterId: number, limit: number): OccurrenceRow[] {
+    return this.db
+      .prepare(
+        `SELECT id, file_id AS fileId, name, role, start_line AS startLine, start_col AS startCol
+         FROM occurrences WHERE id > ? ORDER BY id LIMIT ?`,
+      )
+      .all(afterId, limit) as OccurrenceRow[];
+  }
+
+  /**
    * The identifier occurrence at (or nearest on) a line; with a column, the
    * occurrence spanning it wins, else the closest start on that line.
    */

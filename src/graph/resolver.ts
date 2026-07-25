@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { ImportRow, Store, SymbolLite } from '../db/store.js';
+import type { ImportRow, OccurrenceRow, Store, SymbolLite } from '../db/store.js';
 import type { EdgeInsert } from '../db/store.js';
 import type { EdgeKind, FileLang, LanguageId } from '../types.js';
 
@@ -18,6 +18,13 @@ import type { EdgeKind, FileLang, LanguageId } from '../types.js';
  */
 
 const TYPE_KINDS = new Set(['class', 'interface', 'struct', 'trait', 'enum', 'type_alias', 'impl']);
+
+/**
+ * Occurrences read per keyset page during a full resolution pass. Large enough
+ * that the per-statement overhead is noise, small enough that a page costs a few
+ * MB rather than the gigabytes a whole-table load needs on a big repo.
+ */
+const OCCURRENCE_PAGE = 20_000;
 
 /**
  * Names so ubiquitous in a language (builtins, stdlib container/prototype
@@ -343,17 +350,12 @@ export async function resolveWorkspace(
   augmentModuleVisibility(ws, importRows, manifests);
 
   // 3. occurrences -> symbols (scoped to affected files when incremental)
-  const occurrences = scope
-    ? store.listOccurrenceRowsForFiles(scope)
-    : store.listOccurrenceRows();
   const occResolutions: Array<{ id: number; symbolId: number; confidence: number }> = [];
   const edges: EdgeInsert[] = [];
   let processed = 0;
-  for (const occ of occurrences) {
-    // yield periodically so a large pass doesn't starve MCP requests
-    if (++processed % 20000 === 0) await new Promise((r) => setImmediate(r));
+  const resolveOccurrence = (occ: OccurrenceRow): void => {
     const hit = resolveName(ws, occ.fileId, occ.name, occ.role === 'call');
-    if (!hit) continue;
+    if (!hit) return;
     occResolutions.push({ id: occ.id, symbolId: hit.symbol.id, confidence: hit.confidence });
     if (occ.role === 'call') {
       const src = enclosingSymbol(ws, occ.fileId, occ.startLine, occ.startCol);
@@ -366,6 +368,27 @@ export async function resolveWorkspace(
           provenance: 'index',
         });
       }
+    }
+  };
+
+  if (scope) {
+    // incremental: bounded by the changed-file set, so one load is fine
+    for (const occ of store.listOccurrenceRowsForFiles(scope)) {
+      if (++processed % 20000 === 0) await new Promise((r) => setImmediate(r));
+      resolveOccurrence(occ);
+    }
+  } else {
+    // full pass: stream in keyset pages. Materialising every occurrence is what
+    // put a large repo over the heap limit; each page is dropped once resolved.
+    let afterId = 0;
+    for (;;) {
+      const page = store.occurrenceRowsAfter(afterId, OCCURRENCE_PAGE);
+      if (page.length === 0) break;
+      for (const occ of page) resolveOccurrence(occ);
+      afterId = page[page.length - 1]!.id;
+      processed += page.length;
+      // yield between pages so a large pass doesn't starve MCP requests
+      await new Promise((r) => setImmediate(r));
     }
   }
   // 4. declared bases -> extends/implements edges
@@ -417,7 +440,7 @@ export async function resolveWorkspace(
       total: importRows.length,
       resolved: importRows.filter((i) => i.resolvedFileId !== null).length,
     },
-    occurrences: { total: occurrences.length, resolved: occResolutions.length },
+    occurrences: { total: processed, resolved: occResolutions.length },
     edges: edges.length,
   };
 }
