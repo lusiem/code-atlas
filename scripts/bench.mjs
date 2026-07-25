@@ -59,6 +59,10 @@ const client = new Client({ name: 'bench', version: '0.0.0' });
 await Promise.all([server.connect(st), client.connect(ct)]);
 
 const workloads = [
+  // repo_map builds its model on the first call and caches it per Store, so the
+  // first iteration measures cold and the rest measure the re-render
+  ['repo_map', {}],
+  ['repo_map', { depth: 3, max_tokens: 8000 }, 'repo_map deep'],
   ['search_symbols', { query: hotSymbol.slice(0, Math.max(3, hotSymbol.length - 2)), limit: 20 }],
   ['get_file_outline', { path: biggestFile.path }],
   ['get_symbol_info', { name: hotSymbol }],
@@ -68,7 +72,7 @@ const workloads = [
 ];
 
 let worstP95 = 0;
-for (const [tool, toolArgs] of workloads) {
+for (const [tool, toolArgs, label] of workloads) {
   const times = [];
   for (let i = 0; i < ITERATIONS; i++) {
     const t = performance.now();
@@ -79,7 +83,7 @@ for (const [tool, toolArgs] of workloads) {
   const p50 = times[Math.floor(ITERATIONS * 0.5)];
   const p95 = times[Math.floor(ITERATIONS * 0.95)];
   worstP95 = Math.max(worstP95, p95);
-  console.log(`${tool.padEnd(18)} p50 ${p50.toFixed(1).padStart(7)} ms   p95 ${p95.toFixed(1).padStart(7)} ms`);
+  console.log(`${(label ?? tool).padEnd(18)} p50 ${p50.toFixed(1).padStart(7)} ms   p95 ${p95.toFixed(1).padStart(7)} ms`);
 }
 
 await client.close();
