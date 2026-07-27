@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AppContext } from '../context.js';
+import { asLanguageId } from '../languages.js';
 import type { SymbolRow } from '../types.js';
 import type { LspClient } from './client.js';
 import {
@@ -49,8 +50,9 @@ export function relFromUri(ctx: AppContext, uri: string): string | null {
 }
 
 async function clientForSymbol(ctx: AppContext, sym: SymbolRow): Promise<LspClient | null> {
-  if (!ctx.lsp || sym.lang === 'uasset') return null; // synthetic files have no server
-  return ctx.lsp.clientFor(sym.lang);
+  const lang = asLanguageId(sym.lang); // synthetic and doc files have no server
+  if (!ctx.lsp || lang === null) return null;
+  return ctx.lsp.clientFor(lang);
 }
 
 export interface LspRef {
@@ -99,7 +101,8 @@ export async function lspHoverFor(ctx: AppContext, sym: SymbolRow): Promise<stri
  * the start budget.
  */
 export async function lspHoverIfRunning(ctx: AppContext, sym: SymbolRow): Promise<string | null> {
-  const client = sym.lang === 'uasset' ? null : (ctx.lsp?.runningClientFor(sym.lang) ?? null);
+  const lang = asLanguageId(sym.lang);
+  const client = lang === null ? null : (ctx.lsp?.runningClientFor(lang) ?? null);
   if (!client) return null;
   const pos = namePosition(ctx, sym);
   if (!pos) return null;

@@ -10,6 +10,7 @@ import type {
   EdgeProvenance,
   ExtractedRoute,
   FileExtraction,
+  FileKind,
   FileLang,
   FrameworkId,
   LanguageId,
@@ -157,10 +158,86 @@ export class Store {
       .get(path) as FileRecord | undefined;
   }
 
+  /**
+   * Code files only. Doc rows (markdown, json, yaml, Dockerfile…) carry no
+   * symbols and would corrupt every consumer that reasons about the workspace's
+   * shape: language shares would report `markdown 43%`, the directory tree would
+   * grow doc-only branches, and entry-point detection would match `index.md` and
+   * `app.json` as real entry points. The two callers that genuinely need every
+   * row — orphan cleanup and change_impact's seed naming — use listAllFiles.
+   */
   listFiles(): FileRecord[] {
+    return this.db
+      .prepare(`SELECT id, path, lang, hash, is_test AS isTest FROM files WHERE kind='code'`)
+      .all() as FileRecord[];
+  }
+
+  /** Every indexed file, code and doc alike. */
+  listAllFiles(): FileRecord[] {
     return this.db
       .prepare(`SELECT id, path, lang, hash, is_test AS isTest FROM files`)
       .all() as FileRecord[];
+  }
+
+  /**
+   * Files whose text could contain the query, best-matching first.
+   *
+   * Deliberately a *candidate* list: the caller reads each file and finds the
+   * real lines, so a false positive costs one wasted read and a stale row can
+   * never produce a wrong answer. `path_prefix`/`ext` filter here rather than
+   * after, so the cap spends itself on files the caller actually wants.
+   */
+  contentCandidates(
+    match: string,
+    limit: number,
+    opts?: { pathPrefix?: string | undefined; ext?: string | undefined },
+  ): Array<{ id: number; path: string }> {
+    const prefix = opts?.pathPrefix ? `${opts.pathPrefix.replace(/\/+$/, '')}/%` : null;
+    const ext = opts?.ext ? `%.${opts.ext.replace(/^\./, '')}` : null;
+    return this.db
+      .prepare(
+        `SELECT f.id, f.path
+         FROM content_fts c JOIN files f ON f.id = c.rowid
+         WHERE content_fts MATCH ?
+           AND (? IS NULL OR f.path LIKE ?)
+           AND (? IS NULL OR f.path LIKE ?)
+         ORDER BY bm25(content_fts), f.path
+         LIMIT ?`,
+      )
+      .all(match, prefix, prefix, ext, ext, limit) as Array<{ id: number; path: string }>;
+  }
+
+  /** Files eligible for a direct scan when the index cannot answer, in path order. */
+  filesForDirectScan(
+    limit: number,
+    opts?: { pathPrefix?: string | undefined; ext?: string | undefined },
+  ): Array<{ id: number; path: string }> {
+    const prefix = opts?.pathPrefix ? `${opts.pathPrefix.replace(/\/+$/, '')}/%` : null;
+    const ext = opts?.ext ? `%.${opts.ext.replace(/^\./, '')}` : null;
+    return this.db
+      .prepare(
+        `SELECT id, path FROM files
+         WHERE (? IS NULL OR path LIKE ?) AND (? IS NULL OR path LIKE ?)
+         ORDER BY path LIMIT ?`,
+      )
+      .all(prefix, prefix, ext, ext, limit) as Array<{ id: number; path: string }>;
+  }
+
+  /** How much of the workspace is text-searchable, for index_status. */
+  contentStats(): { indexed: number; docs: number; total: number } {
+    const row = this.db
+      .prepare(
+        `SELECT (SELECT COUNT(*) FROM content_fts) AS indexed,
+                (SELECT COUNT(*) FROM files WHERE kind='doc') AS docs,
+                (SELECT COUNT(*) FROM files) AS total`,
+      )
+      .get() as { indexed: number; docs: number; total: number };
+    return row;
+  }
+
+  /** Merge accumulated FTS segments; worth ~100ms at the end of a full sweep. */
+  optimizeContentIndex(): void {
+    this.db.prepare(`INSERT INTO content_fts(content_fts) VALUES('optimize')`).run();
   }
 
   /**
@@ -175,6 +252,9 @@ export class Store {
       size: number;
       mtimeMs: number;
       isTest: boolean;
+      kind?: FileKind;
+      /** Full text for content search; omitted means "not searchable by text". */
+      body?: string | null;
     },
     extraction: FileExtraction,
     chunks: ExtractedChunk[] = [],
@@ -199,17 +279,23 @@ export class Store {
       }
       if (existing) this.deleteFileRows(existing.id);
 
+      const kind = meta.kind ?? 'code';
       const fileId = existing
         ? (this.db
             .prepare(
-              `UPDATE files SET lang=?, hash=?, size=?, mtime_ms=?, indexed_at=?, is_test=? WHERE id=? RETURNING id`,
+              `UPDATE files SET lang=?, hash=?, size=?, mtime_ms=?, indexed_at=?, is_test=?, kind=? WHERE id=? RETURNING id`,
             )
-            .get(meta.lang, meta.hash, meta.size, meta.mtimeMs, Date.now(), meta.isTest ? 1 : 0, existing.id) as { id: number }).id
+            .get(meta.lang, meta.hash, meta.size, meta.mtimeMs, Date.now(), meta.isTest ? 1 : 0, kind, existing.id) as { id: number }).id
         : (this.db
             .prepare(
-              `INSERT INTO files (path, lang, hash, size, mtime_ms, indexed_at, is_test) VALUES (?,?,?,?,?,?,?) RETURNING id`,
+              `INSERT INTO files (path, lang, hash, size, mtime_ms, indexed_at, is_test, kind) VALUES (?,?,?,?,?,?,?,?) RETURNING id`,
             )
-            .get(meta.path, meta.lang, meta.hash, meta.size, meta.mtimeMs, Date.now(), meta.isTest ? 1 : 0) as { id: number }).id;
+            .get(meta.path, meta.lang, meta.hash, meta.size, meta.mtimeMs, Date.now(), meta.isTest ? 1 : 0, kind) as { id: number }).id;
+
+      // rowid == files.id, and deleteFileRows already cleared any previous body
+      if (meta.body != null) {
+        this.db.prepare(`INSERT INTO content_fts(rowid, body) VALUES (?,?)`).run(fileId, meta.body);
+      }
 
       const insertSymbol = this.db.prepare(`
         INSERT INTO symbols (file_id, name, qualified_name, kind, start_line, start_col,
@@ -351,6 +437,9 @@ export class Store {
     this.db.prepare(`DELETE FROM routes WHERE file_id=?`).run(fileId);
     this.db.prepare(`DELETE FROM occurrences WHERE file_id=?`).run(fileId);
     this.db.prepare(`DELETE FROM imports WHERE file_id=?`).run(fileId);
+    // content_fts is contentless with no triggers to lean on, so it is cleared
+    // explicitly; replaceFile reuses the same files.id, keeping the rowid stable
+    this.db.prepare(`DELETE FROM content_fts WHERE rowid=?`).run(fileId);
     // fires the FTS delete trigger per row
     this.db.prepare(`DELETE FROM symbols WHERE file_id=?`).run(fileId);
   }

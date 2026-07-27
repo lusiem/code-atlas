@@ -3,7 +3,7 @@ import type { EdgeKind, FileExtraction } from '../types.js';
 import { showAtHead, uncommittedChanges, type ChangedFile } from '../git/diff.js';
 import { extractFile } from '../parsing/extractor.js';
 import { extractorFor } from '../parsing/registry.js';
-import { languageForPath } from '../languages.js';
+import { asLanguageId, languageForPath } from '../languages.js';
 
 /**
  * Post-edit structural check. The baseline is git HEAD, re-extracted on demand —
@@ -91,7 +91,7 @@ export async function verifyChanges(
   for (const change of changes) {
     const file = ctx.store.getFileByPath(change.path);
     const stored = file?.lang;
-    const lang = stored && stored !== 'uasset' ? stored : languageForPath(change.path)?.id;
+    const lang = (stored ? asLanguageId(stored) : null) ?? languageForPath(change.path)?.id;
     const extractor = lang ? extractorFor(lang) : undefined;
 
     // old side, re-extracted from the HEAD blob

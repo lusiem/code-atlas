@@ -1,4 +1,5 @@
 import type { AppContext } from '../context.js';
+import { asLanguageId } from '../languages.js';
 import { relFromUri } from './overlay.js';
 
 /**
@@ -78,7 +79,8 @@ export async function promoteEdges(
       const src = store.getSymbolById(edge.srcSymbolId);
       const dst = store.getSymbolById(edge.dstSymbolId);
       if (!src || !dst) continue;
-      const client = src.lang === 'uasset' ? null : ctx.lsp.runningClientFor(src.lang);
+      const srcLang = asLanguageId(src.lang);
+      const client = srcLang === null ? null : ctx.lsp.runningClientFor(srcLang);
       if (!client) {
         stats.skippedNoClient++;
         continue;

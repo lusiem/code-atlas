@@ -6,7 +6,7 @@ import { PACKAGE_VERSION } from '../version.js';
  * stepwise MIGRATIONS below and falls back to a drop-and-rebuild (the index
  * is a cache — a rebuild only costs one full sweep).
  */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 /** DDL for the embedding chunk tables (v3), shared by createAll and MIGRATIONS[2]. */
 const CHUNKS_DDL = `
@@ -99,7 +99,12 @@ const HISTORY_DDL = `
  * 4->5 is deliberately absent for the same reason as 2->3: files.is_test
  * and routes only fill when a file reindexes, and unchanged hashes never do.
  * 5->6 is safe in place: the history tables are filled by the git importer on
- * startup, not by a file sweep, so they do not depend on anything reindexing.)
+ * startup, not by a file sweep, so they do not depend on anything reindexing.
+ * 6->7 is deliberately absent for the same reason as 2->3 and 4->5: content_fts
+ * and files.kind fill from replaceFile, and an unchanged hash never reindexes,
+ * so an in-place table would stay empty forever. This costs nothing extra in
+ * practice — INDEX_GENERATION already forces a full rebuild on every release,
+ * and content search ships in one.)
  */
 const MIGRATIONS: Record<number, (db: Database) => void> = {
   3: (db) => db.exec(ASSETS_DDL),
@@ -171,6 +176,7 @@ function generationMatches(db: Database): boolean {
 
 function dropAll(db: Database): void {
   db.exec(`
+    DROP TABLE IF EXISTS content_fts;
     DROP TABLE IF EXISTS routes;
     DROP TABLE IF EXISTS asset_refs;
     DROP TABLE IF EXISTS assets;
@@ -201,7 +207,8 @@ function createAll(db: Database): void {
       size       INTEGER NOT NULL,
       mtime_ms   REAL NOT NULL,
       indexed_at INTEGER NOT NULL,       -- unix ms
-      is_test    INTEGER NOT NULL DEFAULT 0  -- path-classified test file
+      is_test    INTEGER NOT NULL DEFAULT 0, -- path-classified test file
+      kind       TEXT NOT NULL DEFAULT 'code' -- code|doc; 'doc' rows carry no symbols
     );
 
     CREATE TABLE symbols (
@@ -265,6 +272,21 @@ function createAll(db: Database): void {
     CREATE VIRTUAL TABLE symbols_fts USING fts5(
       name, qualified_name, doc_comment,
       content='symbols', content_rowid='id',
+      tokenize = "unicode61 tokenchars '_$'"
+    );
+
+    -- Which files could contain a given literal (rowid = files.id). Contentless
+    -- on purpose: the text is already on disk, and storing it again costs ~1.6x
+    -- the corpus against ~0.3-0.5x for the index alone. search_content treats a
+    -- hit here as a candidate and verifies it by reading the file, so tokenizer
+    -- quirks can only ever produce extra candidates, never a wrong line — and a
+    -- stale row costs one wasted read instead of a wrong answer.
+    -- Same tokenizer as symbols_fts, deliberately: adding a dash would make
+    -- "a-b" one token, and adding a dot would break searching for "env" inside
+    -- "process.env.DATABASE_URL".
+    CREATE VIRTUAL TABLE content_fts USING fts5(
+      body,
+      content='', contentless_delete=1,
       tokenize = "unicode61 tokenchars '_$'"
     );
     CREATE TRIGGER symbols_ai AFTER INSERT ON symbols BEGIN

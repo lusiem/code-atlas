@@ -32,7 +32,22 @@ export type LanguageId =
  * Synthetic entries must NOT appear in LANGUAGES — the scanner/extractor never
  * routes them; their rows are written by the asset pipeline.
  */
-export type FileLang = LanguageId | 'uasset';
+/**
+ * Formats indexed for their text only — no parser, no symbols. Kept out of
+ * `LANGUAGES` on purpose: `languageForPath` routes into the extractor path,
+ * which bails when no extractor exists and would write no file row at all.
+ */
+export type DocFormat =
+  | 'markdown' | 'restructuredtext' | 'plaintext'
+  | 'json' | 'yaml' | 'toml' | 'ini' | 'xml'
+  | 'sql' | 'shell' | 'powershell' | 'dockerfile' | 'makefile' | 'cmake'
+  | 'html' | 'css' | 'proto' | 'graphql' | 'gradle' | 'msbuild' | 'starlark'
+  | 'env' | 'config';
+
+export type FileLang = LanguageId | 'uasset' | DocFormat;
+
+/** `doc` rows carry text for search_content and nothing else. */
+export type FileKind = 'code' | 'doc';
 
 export type SymbolKind =
   | 'function'

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ImportRow, OccurrenceRow, Store, SymbolLite } from '../db/store.js';
 import type { EdgeInsert } from '../db/store.js';
+import { asLanguageId } from '../languages.js';
 import type { EdgeKind, FileLang, LanguageId } from '../types.js';
 
 /**
@@ -216,8 +217,9 @@ const UBIQUITOUS_NAMES: Partial<Record<LanguageId, ReadonlySet<string>>> = {
 };
 
 function isUbiquitous(ws: WorkspaceIndex, fileId: number, name: string): boolean {
-  const lang = ws.fileIdToLang.get(fileId);
-  if (lang === undefined || lang === 'uasset') return false;
+  const stored = ws.fileIdToLang.get(fileId);
+  const lang = stored === undefined ? null : asLanguageId(stored);
+  if (lang === null) return false;
   return UBIQUITOUS_NAMES[lang]?.has(name) ?? false;
 }
 

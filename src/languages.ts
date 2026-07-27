@@ -43,3 +43,17 @@ export function languageForPath(path: string): LanguageInfo | undefined {
   if (dot === -1) return undefined;
   return byExtension.get(path.slice(dot).toLowerCase());
 }
+
+const LANGUAGE_IDS = new Set<string>(LANGUAGES.map((l) => l.id));
+
+/**
+ * Narrows a stored `files.lang` to a parsed language.
+ *
+ * A file row's lang can also be `uasset` or one of the text-only doc formats,
+ * neither of which has a grammar, an extractor or an LSP server. Anything that
+ * reaches for a parser needs this guard rather than a cast — doc rows exist
+ * precisely so they can be searched without pretending to be code.
+ */
+export function asLanguageId(lang: string): LanguageId | null {
+  return LANGUAGE_IDS.has(lang) ? (lang as LanguageId) : null;
+}

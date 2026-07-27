@@ -1,6 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { AppContext } from '../context.js';
+import { asLanguageId } from '../languages.js';
 import type { EdgeKind, SymbolRow } from '../types.js';
 import { lspCallHierarchy, lspReferences, relFromUri } from '../lsp/overlay.js';
 import {
@@ -285,7 +286,8 @@ export function registerGraphTools(server: McpServer, ctx: AppContext): void {
       if (!file) return text(`file not indexed: ${rel}`);
       const occ = ctx.store.occurrenceAt(file.id, args.line, args.col ?? null);
 
-      const client = file.lang === 'uasset' ? undefined : await ctx.lsp?.clientFor(file.lang);
+      const fileLang = asLanguageId(file.lang);
+      const client = fileLang === null ? undefined : await ctx.lsp?.clientFor(fileLang);
       if (client) {
         const col = args.col ?? occ?.startCol ?? 0;
         const locs = await client.definition(rel, { line: args.line - 1, character: col });
