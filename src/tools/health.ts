@@ -7,7 +7,7 @@ import { entryPointPathSet } from '../analysis/entrypoints.js';
 import { type FileChurn, fileChurn } from '../git/churn.js';
 import { parseSince } from '../git/history.js';
 import { formatSymbolLine, normalizeRel, paginationFooter, text } from './format.js';
-import { cursorArg, maxTokensArg, pageFor } from './tokens.js';
+import { cursorArg, fitLines, maxTokensArg, pageFor, type Verbosity } from './tokens.js';
 
 const LANG_VALUES = LANGUAGES.map((l) => l.id) as [LanguageId, ...LanguageId[]];
 
@@ -46,8 +46,9 @@ export function registerHealthTools(server: McpServer, ctx: AppContext): void {
         'Symbols nothing references: no resolved occurrence and no graph edge points at them, after ' +
         'excluding entry points, route handlers, and engine/framework lifecycle callbacks. Candidates ' +
         'with unresolved same-name usages elsewhere are hedged as "possibly dead" — dynamic dispatch and ' +
-        'reflection are invisible to a structural index, so treat this as a review list, not a delete list. ' +
-        'A second section lists exported symbols only ever used inside their own file.',
+        'reflection are invisible to a structural index, as are dependency injection, string-keyed lookups ' +
+        'and consumers outside the workspace — treat this as a review list, not a delete list, and verify ' +
+        'before deleting. A second section lists exported symbols only ever used inside their own file.',
       inputSchema: {
         lang: z.enum(LANG_VALUES).optional(),
         path_prefix: z.string().optional().describe('restrict to files under this root-relative path'),
@@ -92,42 +93,59 @@ export function registerHealthTools(server: McpServer, ctx: AppContext): void {
         nameHits.set(name, Math.max(nameHits.get(name) ?? 0, n));
       }
 
-      const lines: string[] = [];
       const shown = main.slice(args.offset, args.offset + args.limit);
-      lines.push(`unreferenced symbols: ${main.length}${main.length >= 2000 ? '+' : ''} candidate(s)`);
-      if (shown.length === 0) {
-        lines.push('none found — or everything surviving the exclusions is referenced');
-      }
-      for (const s of shown) {
-        const hits = nameHits.get(s.name);
-        const verdict = hits
-          ? `possibly dead — ${hits} same-name usage(s) elsewhere (dynamic dispatch?)`
-          : 'dead (high confidence)';
-        lines.push(`${formatSymbolLine(s)}\n    ${verdict}`);
-      }
-      lines.push(paginationFooter(shown.length, args.limit, args.offset).trim());
+      const internal = args.include_exports
+        ? ctx.store
+            .internalOnlyExports({ ...opts, kinds: EXPORT_KINDS })
+            .filter(keep)
+            .filter((s) => !files.get(s.path)?.isTest)
+        : [];
 
-      if (testOnly.length > 0) {
-        lines.push('', `test-only files (${testOnly.length} unreferenced helper(s)):`);
-        for (const s of testOnly.slice(0, 10)) lines.push(`  ${formatSymbolLine(s)}`);
-      }
+      // Rendered behind a verbosity switch so an over-budget answer sheds
+      // signatures from every row rather than dropping candidates off the end —
+      // a partial list of dead code invites deleting from an incomplete review.
+      const build = (v: Verbosity): string[] => {
+        const lines: string[] = [];
+        if (shown.length === 0) {
+          lines.push('none found — or everything surviving the exclusions is referenced');
+        }
+        // A high-confidence row says nothing the header does not already say, so
+        // only the hedged ones carry a verdict line.
+        for (const s of shown) {
+          const hits = nameHits.get(s.name);
+          lines.push(
+            hits
+              ? `${formatSymbolLine(s, { verbosity: v })}\n    possibly dead — ${hits} same-name usage(s) elsewhere (dynamic dispatch?)`
+              : formatSymbolLine(s, { verbosity: v }),
+          );
+        }
+        lines.push(paginationFooter(shown.length, args.limit, args.offset).trim());
 
-      if (args.include_exports) {
-        const internal = ctx.store
-          .internalOnlyExports({ ...opts, kinds: EXPORT_KINDS })
-          .filter(keep)
-          .filter((s) => !files.get(s.path)?.isTest);
+        if (testOnly.length > 0) {
+          lines.push('', `test-only files (${testOnly.length} unreferenced helper(s)):`);
+          for (const s of testOnly.slice(0, 10)) lines.push(`  ${formatSymbolLine(s, { verbosity: v })}`);
+        }
         if (internal.length > 0) {
           lines.push('', `unused exports (referenced only inside their own file): ${internal.length}`);
-          for (const s of internal.slice(0, args.limit)) lines.push(`  ${formatSymbolLine(s)}`);
+          for (const s of internal.slice(0, args.limit)) {
+            lines.push(`  ${formatSymbolLine(s, { verbosity: v })}`);
+          }
         }
-      }
+        return lines;
+      };
+      const fitted = fitLines(build, args.max_tokens);
+      const lines = fitted.lines;
 
-      // the caveat is sticky: this list is a review list, not a delete list, and a
-      // later page must not arrive without that warning attached
-      const caveat =
-        '(structural index: reflection, dependency injection, string-keyed lookups, and external consumers are invisible — verify before deleting)';
-      return text(pageFor('find_dead_code', args, lines.filter((l) => l !== ''), { sticky: [caveat] }));
+      // The count is what has to be sticky, not the caveat. It was the other way
+      // round: page 2 arrived with no idea how many candidates there were, while
+      // reprinting a warning that is byte-identical on every call — that one now
+      // lives in the tool description and is paid once per session.
+      const header =
+        `unreferenced symbols: ${main.length}${main.length >= 2000 ? '+' : ''} candidate(s)` +
+        ' — a review list, not a delete list';
+      return text(pageFor('find_dead_code', args, lines.filter((l) => l !== ''), {
+        sticky: fitted.note ? [header, fitted.note] : [header],
+      }));
     },
   );
 
@@ -190,10 +208,10 @@ export function registerHealthTools(server: McpServer, ctx: AppContext): void {
         lines.push('no indexed files changed in the window');
         return text(lines.join('\n'));
       }
-      const width = Math.min(60, Math.max(...rows.slice(0, args.limit).map((r) => r.path.length)));
+      // one labelled header instead of repeating the units on every row
+      lines.push('path · commits · added/deleted · lines · score');
       const body = rows.slice(0, args.limit).map(
-        (r) =>
-          `${r.path.padEnd(width)}  ${String(r.commits).padStart(3)} commits  +${r.added}/-${r.deleted}  ~${r.lines} lines  score ${r.score.toFixed(0)}`,
+        (r) => `${r.path} ${r.commits} +${r.added}/-${r.deleted} ~${r.lines} ${r.score.toFixed(0)}`,
       );
       return text(pageFor('hotspots', args, body, { sticky: lines }));
     },

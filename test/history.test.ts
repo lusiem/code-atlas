@@ -232,7 +232,19 @@ describe.skipIf(!GIT)('change_coupling and symbol_history end-to-end', () => {
     expect(out).toContain('change coupling for a.ts');
     expect(out).toContain('1 commits over 50 files excluded as refactors');
     // a.ts has 4 counted commits, 3 of them shared with b.ts
-    expect(out).toMatch(/b\.ts\s+3\s+75%\s+100%/);
+    expect(out).toMatch(/b\.ts 3 75% 100%/);
+  });
+
+  it('keeps the column header on every page, not just the first', async () => {
+    // it used to be body[0], so a continuation arrived as four unlabelled
+    // numeric columns; sticky lines are what survive pagination
+    const first = await callText('change_coupling', { path: 'a.ts', min_support: 1, max_tokens: 220 });
+    expect(first).toContain('file · together · →other · →this · import edge');
+    const cursor = /continue: cursor="([^"]+)"/.exec(first)?.[1];
+    if (cursor) {
+      const next = await callText('change_coupling', { path: 'a.ts', min_support: 1, max_tokens: 220, cursor });
+      expect(next).toContain('file · together · →other · →this · import edge');
+    }
   });
 
   it('flags a coupled file with no import edge', async () => {

@@ -93,7 +93,9 @@ describe('find_dead_code', () => {
   it('reports unreferenced symbols with confidence buckets', async () => {
     const text = await callText('find_dead_code');
     expect(text).toContain('function orphan');
-    expect(text).toMatch(/orphan[\s\S]*?dead \(high confidence\)/);
+    // a high-confidence candidate carries no verdict line — the header already
+    // says these are unreferenced; only hedged ones explain themselves
+    expect(text).not.toMatch(/orphan[^\n]*\n\s+possibly dead/);
     expect(text).not.toMatch(/function used/);
     expect(text).not.toMatch(/function helper/); // referenced by used()
   });
@@ -113,7 +115,9 @@ describe('find_dead_code', () => {
     const text = await callText('find_dead_code');
     // neverImported has zero references anywhere -> main dead list
     expect(text).toMatch(/function neverImported/);
-    expect(text).toContain('verify before deleting');
+    // the standing caveat lives in the tool description now; the sticky header
+    // carries the count, which is what a continuation page actually needs
+    expect(text).toContain('a review list, not a delete list');
   });
 });
 
@@ -164,7 +168,7 @@ describe.skipIf(!GIT)('hotspots (real repo)', () => {
     const busyIdx = text.indexOf('src/busy.ts');
     const quietIdx = text.indexOf('src/quiet.ts');
     expect(busyIdx).toBeGreaterThan(-1);
-    expect(text).toMatch(/src\/busy\.ts\s+3 commits/);
+    expect(text).toMatch(/src\/busy\.ts 3 /);
     if (quietIdx !== -1) expect(busyIdx).toBeLessThan(quietIdx);
   });
 });

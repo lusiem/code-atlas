@@ -3,25 +3,25 @@ import { z } from 'zod';
 import type { AppContext } from '../context.js';
 import type { RouteRow } from '../types.js';
 import { formatSymbolLine, paginationFooter, text } from './format.js';
-import { cursorArg, maxTokensArg, pageFor } from './tokens.js';
+import { cursorArg, fitLines, maxTokensArg, pageFor, type Verbosity } from './tokens.js';
 
 const FRAMEWORK_VALUES = [
   'express', 'fastify', 'nestjs', 'fastapi', 'flask', 'django',
   'nextjs', 'sveltekit', 'nuxt', 'remix',
 ] as const;
 
-function routeLine(ctx: AppContext, r: RouteRow): string {
+function routeLine(ctx: AppContext, r: RouteRow, verbosity: Verbosity = 'full'): string {
   const shown = r.fullPath ?? r.path;
   let handler: string;
   if (r.handlerSymbolId !== null) {
     const sym = ctx.store.getSymbolById(r.handlerSymbolId);
-    handler = sym ? formatSymbolLine(sym) : `#${r.handlerSymbolId}`;
+    handler = sym ? formatSymbolLine(sym, { verbosity }) : `#${r.handlerSymbolId}`;
   } else if (r.handlerName) {
     handler = `"${r.handlerName}" (unresolved)  (${r.filePath}:${r.startLine})`;
   } else {
     handler = `(inline handler)  (${r.filePath}:${r.startLine})`;
   }
-  return `${r.method.padEnd(6)} ${shown}  →  ${handler}`;
+  return `${r.method} ${shown} → ${handler}`;
 }
 
 /** Route pattern -> regex: `:id` / `{id}` / `<int:pk>` segments become wildcards. */
@@ -82,9 +82,12 @@ export function registerFrameworkTools(server: McpServer, ctx: AppContext): void
         }
         return text('no routes match the given filters');
       }
-      const lines = rows.map((r) => routeLine(ctx, r));
+      // terse the whole list before dropping any of it: a route row's next move
+      // is get_symbol_info on the handler, which the #id already enables
+      const fitted = fitLines((v) => rows.map((r) => routeLine(ctx, r, v)), args.max_tokens);
       const footer = paginationFooter(rows.length, args.limit, args.offset);
-      return text(pageFor('list_routes', args, lines, {
+      return text(pageFor('list_routes', args, fitted.lines, {
+        ...(fitted.note ? { sticky: [fitted.note] } : {}),
         ...(footer ? { tailNote: footer.replace(/^\n/, '') } : {}),
       }));
     },

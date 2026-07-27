@@ -1,6 +1,7 @@
 state: ready
 files: 154/154 processed, 154 (re)indexed, 0 removed
-last sweep: started 2026-07-27T11:34:21.004Z, took 955 ms
-last resolution (full, 154 files): 477/815 imports, 17894/44066 occurrences considered, 1850 edges written
+last sweep: started 2026-07-27T11:40:30.787Z, took 949 ms
+last resolution (full, 154 files): 477/815 imports, 17910/44044 occurrences considered, 1854 edges written
 watcher: off (refresh via reindex or restart)
 history: empty — not a git repository, or the background import has not run yet
+extractors active: typescript, tsx, javascript, python, c, cpp, kotlin, rust, go, java, c_sharp, gdscript, php, ruby, lua, solidity, zig, nix, swift, scala, dart, terraform, pascal, vue, svelte

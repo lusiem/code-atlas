@@ -210,7 +210,7 @@ describe('framework tools end-to-end', () => {
 
   it('list_routes shows resolved handlers', async () => {
     const text = await callText('list_routes', { framework: 'express' });
-    expect(text).toContain('GET    /users');
+    expect(text).toContain('GET /users');
     // named handler resolved cross-file by the resolver pass
     expect(text).toContain('function listUsers');
     expect(text).toContain('api/users.ts');
@@ -339,9 +339,9 @@ describe('file-based routing end-to-end (next.js)', () => {
 
   it('indexes verb exports as routes with resolved handlers', async () => {
     const text = await callNext('list_routes', { framework: 'nextjs' });
-    expect(text).toContain('GET    /users/:id');
+    expect(text).toContain('GET /users/:id');
     expect(text).toContain('DELETE /users/:id');
-    expect(text).toContain('GET    /about');
+    expect(text).toContain('GET /about');
   });
 
   it('find_route resolves a concrete URL to the verb export', async () => {

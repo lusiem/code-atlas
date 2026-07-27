@@ -172,7 +172,6 @@ describe('project_overview routes onward', () => {
     expect(out).toContain('layout:');
     expect(out).toContain('entry points:');
     expect(out).toContain('external packages:');
-    expect(out).toContain('next: repo_map');
   });
 });
 

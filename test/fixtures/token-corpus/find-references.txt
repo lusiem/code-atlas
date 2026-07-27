@@ -1,15 +1,17 @@
-definition: function estimateTokens(s: string): number  (src/tools/tokens.ts:81) #1499
-49 usage(s): resolved 0.90 unless a row says otherwise
+definition: function estimateTokens(s: string): number  (src/tools/tokens.ts:81) #1501
+50 usage(s): resolved 0.90 unless a row says otherwise
+src/tools/diagram.ts:7:24 ref
+src/tools/diagram.ts:29:44 call
 src/tools/format.ts:5:9 ref
 src/tools/format.ts:187:8 call
 src/tools/pack.ts:11:9 ref
 src/tools/pack.ts:139:40 call
 src/tools/pack.ts:143:21 call
 src/tools/register.ts:13:13 ref
-src/tools/register.ts:328:53 call
-src/tools/register.ts:365:64 call
+src/tools/register.ts:331:53 call
+src/tools/register.ts:368:64 call
 src/tools/repomap.ts:11:20 ref
-src/tools/repomap.ts:307:14 call
+src/tools/repomap.ts:310:14 call
 src/tools/tokens.ts:209:17 call (resolved 0.85)
 src/tools/tokens.ts:298:41 call (resolved 0.85)
 src/tools/tokens.ts:299:38 call (resolved 0.85)
@@ -48,4 +50,4 @@ test/tokens.test.ts:62:65 call
 test/tokens.test.ts:106:11 call
 test/tokens.test.ts:129:11 call
 test/tokens.test.ts:142:15 call
-test/tokens.test.ts:147:17 call
+(showing 1–50; pass offset=50 for more)

@@ -150,20 +150,22 @@ export function registerHistoryTools(server: McpServer, ctx: AppContext): void {
         );
       }
 
-      const width = Math.min(52, Math.max(...rows.map((r) => r.path.length)) + 1);
-      const body = [
-        `${'file'.padEnd(width)} together   →other   →this   import edge`,
-        ...rows.map(
-          (r) =>
-            `${r.path.padEnd(width)} ${String(r.n).padStart(8)}  ${`${Math.round(r.forward * 100)}%`.padStart(6)}  ${`${Math.round(r.back * 100)}%`.padStart(6)}   ${r.linked ? 'yes' : 'none ←'}`,
-        ),
-      ];
+      // The column header belongs with the sticky block, not at the top of the
+      // body: as body[0] it appeared on page 1 only, leaving page 2 as four
+      // unlabelled numeric columns. min_support varies with the arguments, so it
+      // rides along here; the correlation caveat is constant and lives in the
+      // tool description.
+      header.push(
+        `support >= ${args.min_support} commits`,
+        'file · together · →other · →this · import edge',
+      );
+      const body = rows.map(
+        (r) =>
+          `${r.path} ${r.n} ${Math.round(r.forward * 100)}% ${Math.round(r.back * 100)}% ${r.linked ? 'yes' : 'none ←'}`,
+      );
       if (rows.some((r) => !r.linked)) {
         body.push('← no import edge in either direction: the structural graph cannot see this coupling');
       }
-      body.push(
-        `(support >= ${args.min_support} commits; co-change is correlation — release and formatting commits couple unrelated files)`,
-      );
       return text(pageFor('change_coupling', args, body, { sticky: header }));
     },
   );
@@ -235,9 +237,8 @@ export function registerHistoryTools(server: McpServer, ctx: AppContext): void {
         header.push('warning: the index is still building — the line range may not match HEAD');
       }
 
-      const authorWidth = Math.min(20, Math.max(...rows.map((r) => r.author.length)));
       const body = rows.map(
-        (r) => `${shortSha(r.sha)}  ${isoDay(r.ts)}  ${r.author.slice(0, authorWidth).padEnd(authorWidth)}  ${r.subject}`,
+        (r) => `${shortSha(r.sha)} ${isoDay(r.ts)} ${r.author.slice(0, 20)} — ${r.subject}`,
       );
       const authors = new Set(rows.map((r) => r.author)).size;
       body.push(

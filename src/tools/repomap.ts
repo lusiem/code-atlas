@@ -177,14 +177,13 @@ function renderTree(
     (a, b) => b.fanIn.size - a.fanIn.size || b.files - a.files || (a.path < b.path ? -1 : 1),
   );
   const shown = sorted.slice(0, limit);
-  const width = Math.min(44, Math.max(8, ...shown.map((n) => n.path.length + 1)));
+  // No column alignment: padding is invisible to a reader that does not scan
+  // columns and very visible to a tokenizer — it was 13.5% of this response.
   const lines = shown.map((n) => {
-    const name = `${n.path || '(root)'}/`.padEnd(width);
-    const role = n.role === 'source' ? '' : `  ${n.role}`;
+    const role = n.role === 'source' ? '' : ` ${n.role}`;
     return (
-      `${name} ${String(n.files).padStart(5)} files ${String(n.symbols).padStart(7)} sym  ` +
-      `${dominantLang(n).padEnd(10)} in ${String(n.fanIn.size).padStart(3)} out ${String(n.fanOut.size).padStart(3)}` +
-      `  ${humanBytes(n.bytes).padStart(8)}${role}`
+      `${n.path || '(root)'}/ ${n.files} files ${n.symbols} sym ` +
+      `${dominantLang(n)} in ${n.fanIn.size} out ${n.fanOut.size} ${humanBytes(n.bytes)}${role}`
     );
   });
   if (sorted.length > shown.length) {
@@ -217,7 +216,9 @@ export function registerRepoMapTool(server: McpServer, ctx: AppContext): void {
         'fan-in/fan-out (so layering is visible), plus entry points, the highest-fan-in symbols, and the ' +
         'third-party dependency inventory. One budgeted call instead of a grep sweep. Use path_prefix and ' +
         'depth to zoom into a subtree, and sections to ask for just one part. Ranking is structural and ' +
-        'heuristic: reflection, DI and string-keyed dispatch are invisible to it.',
+        'heuristic — distinct-file fan-in over resolved imports and call/type edges; reflection, DI and ' +
+        'string-keyed dispatch are invisible to it, and stdlib/builtin classification is a partial list ' +
+        'so unlisted modules fall back to "external".',
       inputSchema: {
         path_prefix: z.string().optional()
           .describe('root-relative directory to map; omit for the whole workspace'),
@@ -259,10 +260,12 @@ export function registerRepoMapTool(server: McpServer, ctx: AppContext): void {
         .map(([l, n]) => `${l} ${Math.round((n / files.length) * 100)}%`)
         .join(', ');
 
+      // No ranking caveat here: it is byte-identical on every call, so it lives in
+      // the tool description and is paid once per session in tools/list rather
+      // than on every page of every response.
       const header: string[] = [
         `repo_map ${prefix ? `${ctx.config.root}/${prefix}` : ctx.config.root}`,
         `${files.length} files · ${model.totalSymbols.toLocaleString()} symbols · ${langLine} · index ${ctx.indexer.progress.state}`,
-        'ranking: structural — distinct-file fan-in over resolved imports and call/type edges; heuristic, not exact',
       ];
       if (!model.importance.refsAvailable) {
         header.push(
@@ -324,7 +327,7 @@ export function registerRepoMapTool(server: McpServer, ctx: AppContext): void {
           const sym = store.getSymbolById(r.id);
           if (!sym) continue;
           if (inScope && !(sym.path === prefix || sym.path.startsWith(`${prefix}/`))) continue;
-          top.push(`${formatSymbolLine(sym, { verbosity: 'terse' })}  ${r.reasons.join(' · ')}`);
+          top.push(`${formatSymbolLine(sym, { verbosity: 'terse' })} ${r.reasons.join(' · ')}`);
         }
         body.push('', `--- key symbols (top ${top.length} by structural importance) ---`);
         body.push(...(top.length > 0 ? top : ['no ranked symbols in scope — the index may have no call/type edges yet']));
@@ -342,17 +345,15 @@ export function registerRepoMapTool(server: McpServer, ctx: AppContext): void {
         if (inv.packages.length === 0) {
           body.push('no unresolved imports — this workspace imports nothing outside itself');
         }
-        const width = Math.min(34, Math.max(8, ...inv.packages.slice(0, 15).map((p) => p.key.length + 1)));
         for (const p of inv.packages.slice(0, 15)) {
-          const names = p.names.length > 0 ? `  ${p.names.slice(0, 4).join(', ')}` : '';
-          const tag = p.declared ? `  [${p.declared}]` : p.classification === 'external' ? '  [undeclared]' : `  [${p.classification}]`;
-          body.push(`${p.key.padEnd(width)} ${String(p.files).padStart(4)} files${names}${tag}`);
+          const names = p.names.length > 0 ? ` ${p.names.slice(0, 4).join(', ')}` : '';
+          const tag = p.declared ? ` [${p.declared}]` : p.classification === 'external' ? ' [undeclared]' : ` [${p.classification}]`;
+          body.push(`${p.key} ${p.files} files${names}${tag}`);
         }
         if (inv.packages.length > 15) body.push(`(+${inv.packages.length - 15} more)`);
         if (inv.unusedDeclared.length > 0) {
           body.push(`declared but never imported in indexed code: ${inv.unusedDeclared.slice(0, 10).join(', ')}`);
         }
-        body.push('(stdlib/builtin classification is a partial list — unlisted modules fall back to "external")');
       }
 
       return text(pageFor('repo_map', args, body, { sticky: header }));

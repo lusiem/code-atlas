@@ -4,8 +4,12 @@ import type { AppContext } from '../context.js';
 import type { EdgeKind } from '../types.js';
 import { emptyGraphNote, text } from './format.js';
 import { CALL_KINDS, TYPE_KINDS, findSymbol, shortestCallPath, symbolArgs } from './graph.js';
-import { clampToBudget, maxTokensArg } from './tokens.js';
+import { clampToBudget, estimateTokens, maxTokensArg } from './tokens.js';
 import { dirOf } from './paths.js';
+
+/** Stand-in for the truncation note when pricing the wrapper, before we know it. */
+const TRUNCATION_NOTE_SAMPLE =
+  '(diagram truncated: 000 lines over max_tokens=00000 — lower depth/max_nodes or raise max_tokens)';
 
 function fence(
   header: string,
@@ -17,7 +21,13 @@ function fence(
   // renderer, so a cut from the end drops edges, never dangling references
   let shownBody = body;
   if (maxTokens !== undefined) {
-    const clamped = clampToBudget(body, maxTokens);
+    // The header, both fence lines and any note are appended *after* the clamp,
+    // so charging the body the whole budget pushed the response over max_tokens —
+    // by 30% at the 200-token floor. Price the wrapper first, assuming the
+    // truncation note exists, since that is the expensive case.
+    const wrapper = [header, '', '```mermaid', '```', note ?? '', TRUNCATION_NOTE_SAMPLE].join('\n');
+    const budget = Math.max(20, maxTokens - estimateTokens(wrapper) - 1);
+    const clamped = clampToBudget(body, budget);
     if (clamped.omittedLines > 0) {
       shownBody = clamped.text.split('\n');
       const cut = `(diagram truncated: ${clamped.omittedLines} lines over max_tokens=${maxTokens} — lower depth/max_nodes or raise max_tokens)`;

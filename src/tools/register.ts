@@ -114,8 +114,9 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
         lines.push(`external packages: ${third.length} — ${third.slice(0, 5).map((p) => p.key).join(', ')}`);
       }
 
-      lines.push('', `extractors active: ${supportedLanguages().join(', ')}`);
-      lines.push('next: repo_map for the annotated architecture map (path_prefix + depth to zoom)');
+      // The extractor inventory moved to index_status, where capability and
+      // degradation reporting already lives; "next: repo_map" is already in the
+      // server instructions injected into every session.
       return text(lines.join('\n'));
     },
   );
@@ -169,6 +170,8 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
                 `${h.oldest ? `, back to ${new Date(h.oldest * 1000).toISOString().slice(0, 10)}` : ''})`,
         );
       }
+      // capability inventory belongs with the other degradation reporting
+      lines.push(`extractors active: ${supportedLanguages().join(', ')}`);
       if (p.errors.length > 0) {
         lines.push('', `errors (${p.errors.length}):`);
         for (const e of p.errors.slice(0, 10)) lines.push(`  ${e.path}: ${e.message}`);
@@ -417,7 +420,7 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
       if (targets.length > 1) {
         return text(
           `ambiguous — ${targets.length} matches:\n` +
-            targets.map((r) => formatSymbolLine(r)).join('\n'),
+            targets.map((r) => formatSymbolLine(r, { verbosity: 'terse' })).join('\n'),
         );
       }
 

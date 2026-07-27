@@ -58,8 +58,9 @@ export function findSymbol(ctx: AppContext, args: SymbolArgIn, prefix = ''): Fou
     return {
       ok: false,
       message:
+        // a disambiguation menu exists to produce a #id, so signatures are noise
         `ambiguous "${args.name}" — pass ${p('symbol_id')} instead:\n` +
-        matches.map((r) => formatSymbolLine(r)).join('\n'),
+        matches.map((r) => formatSymbolLine(r, { verbosity: 'terse' })).join('\n'),
     };
   }
   return { ok: false, message: `provide ${p('symbol_id')}, ${p('path')}+${p('line')}, or ${p('name')}` };

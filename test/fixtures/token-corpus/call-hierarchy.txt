@@ -1,27 +1,25 @@
-callers of function formatSymbolLine (src/tools/format.ts:89) #1355
+callers of function formatSymbolLine (src/tools/format.ts:89) #1356
 edges: index 0.90 unless a row says otherwise
-  function findSymbol (src/tools/graph.ts:34) #1383
+  function registerHealthTools.build (src/tools/health.ts:107) #1403
+  function findSymbol (src/tools/graph.ts:34) #1384
     function registerAgentTools (src/tools/agent.ts:13) #1322
-    function registerDiagramTool (src/tools/diagram.ts:270) #1345
-    function registerHistoryTools (src/tools/history.ts:50) #1407
-    function registerImpactTool (src/tools/impact.ts:177) #1429
-    function registerPackTool (src/tools/pack.ts:39) #1438
-    function registerGraphTools (src/tools/graph.ts:164) #1392 [index 0.85]
+    function registerDiagramTool (src/tools/diagram.ts:280) #1346
+    function registerHistoryTools (src/tools/history.ts:50) #1409
+    function registerImpactTool (src/tools/impact.ts:177) #1431
+    function registerPackTool (src/tools/pack.ts:39) #1440
+    function registerGraphTools (src/tools/graph.ts:165) #1393 [index 0.85]
   function registerAgentTools (src/tools/agent.ts:13) #1322
     (cycle — already shown)
-  function registerGraphTools (src/tools/graph.ts:164) #1392
+  function registerGraphTools (src/tools/graph.ts:165) #1393
     (cycle — already shown)
-  function registerHealthTools (src/tools/health.ts:40) #1400
-    function registerTools (src/tools/register.ts:43) #1449
-  function registerPackTool (src/tools/pack.ts:39) #1438
+  function registerPackTool (src/tools/pack.ts:39) #1440
     (cycle — already shown)
-  function registerRepoMapTool (src/tools/repomap.ts:209) #1483
-    function registerTools (src/tools/register.ts:43) #1449
-      (cycle — already shown)
-  function registerTools (src/tools/register.ts:43) #1449
+  function registerRepoMapTool (src/tools/repomap.ts:208) #1485
+    function registerTools (src/tools/register.ts:43) #1451
+  function registerTools (src/tools/register.ts:43) #1451
     (cycle — already shown)
-  function registerTools.render (src/tools/register.ts:475) #1450
-    function fitLines (src/tools/tokens.ts:391) #1526 [index 0.35]
-    method Child.rebuild (test/fixtures/py-sample/pkg/child.py:9) #1665 [index 0.35]
-  function routeLine (src/tools/frameworks.ts:13) #1372
-    function registerFrameworkTools (src/tools/frameworks.ts:47) #1375 [index 0.85]
+  function registerTools.render (src/tools/register.ts:478) #1452
+    function fitLines (src/tools/tokens.ts:391) #1528 [index 0.35]
+    method Child.rebuild (test/fixtures/py-sample/pkg/child.py:9) #1667 [index 0.35]
+  function routeLine (src/tools/frameworks.ts:13) #1373
+    function registerFrameworkTools (src/tools/frameworks.ts:47) #1376 [index 0.85]

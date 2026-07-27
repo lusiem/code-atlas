@@ -1,6 +1,5 @@
 repo_map D:\dev\mcptools\code-atlas
-154 files · 1,892 symbols · typescript 86%, javascript 9%, python 2%, gdscript 1% · index ready
-ranking: structural — distinct-file fan-in over resolved imports and call/type edges; heuristic, not exact
+154 files · 1,894 symbols · typescript 86%, javascript 9%, python 2%, gdscript 1% · index ready
 
 --- entry points (5) ---
 dist/index.js  [manifest 1.00] package.json main — not indexed (build output?)
@@ -10,68 +9,69 @@ src/index.ts  [convention 0.60] basename index.ts at depth <= 2
 src/server.ts  [convention 0.60] basename server.ts at depth <= 2
 
 --- tree (depth 2; counts are subtree totals, in/out = distinct sibling dirs) ---
-src/                8 files     110 sym  typescript in  11 out   6     20 KB
-src/db/             2 files     203 sym  typescript in   8 out   3     78 KB
-src/embeddings/     4 files      79 sym  typescript in   6 out   3     18 KB
-src/parsing/       27 files     213 sym  typescript in   5 out   1    102 KB
-src/git/            3 files      46 sym  typescript in   5 out   1     13 KB
-src/lsp/            7 files     162 sym  typescript in   4 out   1     51 KB
-src/tools/         14 files     205 sym  typescript in   3 out   8    164 KB
-src/analysis/       7 files     117 sym  typescript in   3 out   4     36 KB
-src/engines/        6 files     176 sym  typescript in   3 out   3     49 KB
-src/frameworks/    10 files      62 sym  typescript in   2 out   2     30 KB
-src/indexer/        3 files      82 sym  typescript in   2 out   8     23 KB
-test/helpers/       2 files      23 sym  javascript in   1 out   0      6 KB  test
-src/graph/          1 files      59 sym  typescript in   1 out   2     46 KB
-test/              34 files     215 sym  typescript in   0 out  12    270 KB  test
-scripts/           12 files      87 sym  javascript in   0 out   0     32 KB
-test/fixtures/     12 files      53 sym  typescript in   0 out   0      4 KB  test
-(root)/             2 files       0 sym  javascript in   0 out   0     536 B
+src/ 8 files 110 sym typescript in 11 out 6 20 KB
+src/db/ 2 files 203 sym typescript in 8 out 3 78 KB
+src/embeddings/ 4 files 79 sym typescript in 6 out 3 18 KB
+src/parsing/ 27 files 213 sym typescript in 5 out 1 102 KB
+src/git/ 3 files 46 sym typescript in 5 out 1 13 KB
+src/lsp/ 7 files 162 sym typescript in 4 out 1 51 KB
+src/tools/ 14 files 207 sym typescript in 3 out 8 166 KB
+src/analysis/ 7 files 117 sym typescript in 3 out 4 36 KB
+src/engines/ 6 files 176 sym typescript in 3 out 3 49 KB
+src/frameworks/ 10 files 62 sym typescript in 2 out 2 30 KB
+src/indexer/ 3 files 82 sym typescript in 2 out 8 23 KB
+test/helpers/ 2 files 23 sym javascript in 1 out 0 6 KB test
+src/graph/ 1 files 59 sym typescript in 1 out 2 46 KB
+test/ 34 files 215 sym typescript in 0 out 12 271 KB test
+scripts/ 12 files 87 sym javascript in 0 out 0 32 KB
+test/fixtures/ 12 files 53 sym typescript in 0 out 0 4 KB test
+(root)/ 2 files 0 sym javascript in 0 out 0 536 B
 foundation (imported, imports nothing local): test/helpers
 mutual imports: src <-> src/db · src <-> src/embeddings · src <-> src/indexer · src <-> src/lsp
 
 --- key symbols (top 25 by structural importance) ---
-function text  (src/tools/format.ts:8) #1349  called from 11 files · file imported by 12 · 574 refs · exported
-method Indexer.run  (src/indexer/indexer.ts:77) #879  called from 9 files · file imported by 24 · 92 refs · exported
-class Store  (src/db/store.ts:56) #256  called from 6 files · file imported by 36 · 127 refs · exported
-method Store.getSymbolById  (src/db/store.ts:476) #274  called from 11 files · file imported by 36 · 20 refs · exported
-method Store.searchSymbols  (src/db/store.ts:362) #270  called from 9 files · file imported by 36 · 20 refs · exported
-method Store.getFileByPath  (src/db/store.ts:154) #265  called from 9 files · file imported by 36 · 33 refs · exported
-method Store.close  (src/db/store.ts:137) #262  called from 6 files · file imported by 36 · 84 refs · exported
-method Store.listFiles  (src/db/store.ts:160) #266  called from 10 files · file imported by 36 · 16 refs · exported
-method Store.edgesFor  (src/db/store.ts:940) #303  called from 7 files · file imported by 36 · 22 refs · exported
-function parse  (src/parsing/loader.ts:40) #1314  called from 19 files · file imported by 7 · 33 refs · exported
-function loadConfig  (src/config.ts:74) #220  called from 6 files · file imported by 27 · 63 refs · exported
-function pageFor  (src/tools/tokens.ts:366) #1525  called from 9 files · file imported by 16 · 32 refs · exported
-method Store.getMeta  (src/db/store.ts:141) #263  called from 7 files · file imported by 36 · 21 refs · exported
-class Indexer  (src/indexer/indexer.ts:51) #873  called from 6 files · file imported by 24 · 67 refs · exported
-method Store.symbolsByExactName  (src/db/store.ts:410) #271  called from 6 files · file imported by 36 · 10 refs · exported
-method Store.stats  (src/db/store.ts:1163) #320  called from 3 files · file imported by 36 · 54 refs · exported
-method Store.setMeta  (src/db/store.ts:148) #264  called from 5 files · file imported by 36 · 14 refs · exported
-function formatSymbolLine  (src/tools/format.ts:89) #1355  called from 7 files · file imported by 12 · 30 refs · exported
-function createServer  (src/server.ts:9) #1321  called from 5 files · file imported by 12 · 35 refs · exported · entry
-function estimateTokens  (src/tools/tokens.ts:81) #1499  called from 5 files · file imported by 16 · 49 refs · exported
-method Store.symbolsForFile  (src/db/store.ts:469) #273  called from 5 files · file imported by 36 · 7 refs · exported
-function extractFile  (src/parsing/extractor.ts:63) #1121  called from 3 files · file imported by 30 · 36 refs · exported
-method Store.symbolAt  (src/db/store.ts:484) #275  called from 4 files · file imported by 36 · 7 refs · exported
-function normalizeRel  (src/tools/format.ts:13) #1350  called from 6 files · file imported by 12 · 19 refs · exported
-method Store.historyStats  (src/db/store.ts:1201) #324  called from 4 files · file imported by 36 · 10 refs · exported
+function text  (src/tools/format.ts:8) #1350 called from 11 files · file imported by 12 · 574 refs · exported
+method Indexer.run  (src/indexer/indexer.ts:77) #879 called from 9 files · file imported by 24 · 92 refs · exported
+class Store  (src/db/store.ts:56) #256 called from 6 files · file imported by 36 · 127 refs · exported
+method Store.getSymbolById  (src/db/store.ts:476) #274 called from 11 files · file imported by 36 · 20 refs · exported
+method Store.searchSymbols  (src/db/store.ts:362) #270 called from 9 files · file imported by 36 · 20 refs · exported
+method Store.getFileByPath  (src/db/store.ts:154) #265 called from 9 files · file imported by 36 · 33 refs · exported
+method Store.close  (src/db/store.ts:137) #262 called from 6 files · file imported by 36 · 84 refs · exported
+method Store.listFiles  (src/db/store.ts:160) #266 called from 10 files · file imported by 36 · 16 refs · exported
+method Store.edgesFor  (src/db/store.ts:940) #303 called from 7 files · file imported by 36 · 22 refs · exported
+function parse  (src/parsing/loader.ts:40) #1314 called from 19 files · file imported by 7 · 33 refs · exported
+function loadConfig  (src/config.ts:74) #220 called from 6 files · file imported by 27 · 63 refs · exported
+function pageFor  (src/tools/tokens.ts:366) #1527 called from 9 files · file imported by 16 · 32 refs · exported
+method Store.getMeta  (src/db/store.ts:141) #263 called from 7 files · file imported by 36 · 21 refs · exported
+class Indexer  (src/indexer/indexer.ts:51) #873 called from 6 files · file imported by 24 · 67 refs · exported
+method Store.symbolsByExactName  (src/db/store.ts:410) #271 called from 6 files · file imported by 36 · 10 refs · exported
+function estimateTokens  (src/tools/tokens.ts:81) #1501 called from 6 files · file imported by 16 · 51 refs · exported
+method Store.stats  (src/db/store.ts:1163) #320 called from 3 files · file imported by 36 · 54 refs · exported
+function formatSymbolLine  (src/tools/format.ts:89) #1356 called from 7 files · file imported by 12 · 31 refs · exported
+method Store.setMeta  (src/db/store.ts:148) #264 called from 5 files · file imported by 36 · 14 refs · exported
+function createServer  (src/server.ts:9) #1321 called from 5 files · file imported by 12 · 35 refs · exported · entry
+method Store.symbolsForFile  (src/db/store.ts:469) #273 called from 5 files · file imported by 36 · 7 refs · exported
+function extractFile  (src/parsing/extractor.ts:63) #1121 called from 3 files · file imported by 30 · 36 refs · exported
+method Store.symbolAt  (src/db/store.ts:484) #275 called from 4 files · file imported by 36 · 7 refs · exported
+function normalizeRel  (src/tools/format.ts:13) #1351 called from 6 files · file imported by 12 · 19 refs · exported
+method Store.historyStats  (src/db/store.ts:1201) #324 called from 4 files · file imported by 36 · 10 refs · exported
 declared base types not resolved in-index (the framework surface): AActor (1) · CharacterBody2D (1) · Error (1) · ModuleRules (1) · MonoBehaviour (1)
 
 --- external dependencies (17 third-party, 31 incl. stdlib/builtin) ---
-node:path                    56 files  delimiter, dirname, join, relative  [builtin]
-node:fs                      54 files  appendFileSync, chmodSync, copyFileSync, existsSync  [builtin]
-vitest                       35 files  afterAll, afterEach, beforeAll, beforeEach  [devDependencies ^4.1.9]
-@modelcontextprotocol/sdk    32 files  Client, InMemoryTransport, McpServer, StdioClientTransport  [dependencies ^1.29.0]
-web-tree-sitter              30 files  Language, Node, Parser, Query  [dependencies ^0.26.10]
-node:os                      24 files  homedir, tmpdir  [builtin]
-node:url                     17 files  fileURLToPath, pathToFileURL  [builtin]
-zod                          13 files  z  [dependencies ^4.4.3]
-node:child_process           10 files  ChildProcess, execFile, execFileSync, spawn  [builtin]
-node:crypto                   7 files  createHash  [builtin]
-better-sqlite3                4 files  Database, DatabaseCtor  [dependencies ^12.11.1]
-node:net                      3 files  Server, Socket, connect, createServer  [builtin]
-ignore                        2 files  Ignore, ignoreFactory  [dependencies ^7.0.5]
-node:module                   2 files  createRequire  [builtin]
-… 4 of 76 lines omitted at ~2500 tokens
-continue: cursor="cmVwb19tYXB8NzJ8NzZ8MTYzMzdifDQwMmE1MA"  (or raise max_tokens)
+node:path 56 files delimiter, dirname, join, relative [builtin]
+node:fs 54 files appendFileSync, chmodSync, copyFileSync, existsSync [builtin]
+vitest 35 files afterAll, afterEach, beforeAll, beforeEach [devDependencies ^4.1.9]
+@modelcontextprotocol/sdk 32 files Client, InMemoryTransport, McpServer, StdioClientTransport [dependencies ^1.29.0]
+web-tree-sitter 30 files Language, Node, Parser, Query [dependencies ^0.26.10]
+node:os 24 files homedir, tmpdir [builtin]
+node:url 17 files fileURLToPath, pathToFileURL [builtin]
+zod 13 files z [dependencies ^4.4.3]
+node:child_process 10 files ChildProcess, execFile, execFileSync, spawn [builtin]
+node:crypto 7 files createHash [builtin]
+better-sqlite3 4 files Database, DatabaseCtor [dependencies ^12.11.1]
+node:net 3 files Server, Socket, connect, createServer [builtin]
+ignore 2 files Ignore, ignoreFactory [dependencies ^7.0.5]
+node:module 2 files createRequire [builtin]
+vscode-jsonrpc 2 files MessageConnection, MessageReader, MessageWriter, SocketMessageReader [dependencies ^9.0.1]
+(+16 more)
+declared but never imported in indexed code: @types/adm-zip, @types/better-sqlite3, @types/node, @vscode/tree-sitter-wasm, eslint, prettier, tsx, typescript
