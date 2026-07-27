@@ -1,4 +1,4 @@
-"max_tokens": 73 hit(s) in 24 file(s) (indexed candidates, verified on disk)
+"max_tokens": 118 hit(s) in 25 file(s) (indexed candidates, verified on disk)
 README.md (3)
   7: Every answer is budgeted: tools take a `max_tokens` cap, and a clamped response returns a cursor you can pass back to continue rather than re-asking with a bigger budget.
 162: 9. ~~Agent-workflow release (0.4.0): `context_pack` (token-budgeted one-call briefings), `verify_changes` (post-edit check vs git HEAD), `tests_for_symbol`, `find_similar_code`, `find_dead_code` + `ho…
@@ -54,6 +54,11 @@ test/fixtures/token-corpus/dir-outline.txt (1)
 84: 366: function pageFor( tool: string, args: Record<string, unknown> & { max_tokens: number; cursor?: string | undefined }, lines: string[], opts?: { sticky?: string[] | undefined; tailNote?: string | u…
 test/fixtures/token-corpus/file-outline.txt (1)
 2: depth limited to 0 to fit ~2500 tokens — 175 nested members collapsed; raise max_tokens or pass max_depth for them
+test/fixtures/token-corpus/search-content.txt (45)
+1: "max_tokens": 73 hit(s) in 24 file(s) (indexed candidates, verified on disk)
+3: 7: Every answer is budgeted: tools take a `max_tokens` cap, and a clamped response returns a cursor you can pass back to continue rather than re-asking with a bigger budget.
+5: 164: 11. ~~Token-honesty and text release (0.6.0): an estimator that no longer under-counts high-entropy output (base64 was charged a quarter of its true cost, so `max_tokens` could be exceeded), prov…
+  … +42 more (raise max_per_file)
 test/history.test.ts (2)
 241: const first = await callText('change_coupling', { path: 'a.ts', min_support: 1, max_tokens: 220 });
 245: const next = await callText('change_coupling', { path: 'a.ts', min_support: 1, max_tokens: 220, cursor });

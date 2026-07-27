@@ -1,5 +1,5 @@
 repo_map D:\dev\mcptools\code-atlas
-158 files · 1,970 symbols · typescript 86%, javascript 9%, python 2%, gdscript 1% · index ready
+158 files · 1,971 symbols · typescript 86%, javascript 9%, python 2%, gdscript 1% · index ready
 
 --- entry points (5) ---
 dist/index.js  [manifest 1.00] package.json main — not indexed (build output?)
@@ -22,7 +22,7 @@ src/frameworks/ 10 files 62 sym typescript in 2 out 2 30 KB
 src/indexer/ 3 files 96 sym typescript in 2 out 8 27 KB
 test/helpers/ 2 files 23 sym javascript in 1 out 0 6 KB test
 src/graph/ 1 files 59 sym typescript in 1 out 2 46 KB
-src/search/ 1 files 35 sym typescript in 1 out 1 7 KB
+src/search/ 1 files 36 sym typescript in 1 out 1 7 KB
 test/ 35 files 219 sym typescript in 0 out 12 283 KB test
 scripts/ 12 files 90 sym javascript in 0 out 0 33 KB
 test/fixtures/ 12 files 53 sym typescript in 0 out 0 4 KB test
@@ -32,7 +32,7 @@ mutual imports: src <-> src/db · src <-> src/embeddings · src <-> src/indexer 
 
 --- key symbols (top 25 by structural importance) ---
 method Indexer.run  (src/indexer/indexer.ts:81) #896 called from 9 files · file imported by 25 · 98 refs · exported
-function text  (src/tools/format.ts:8) #1420 called from 12 files · file imported by 13 · 138 refs · exported
+function text  (src/tools/format.ts:8) #1421 called from 12 files · file imported by 13 · 138 refs · exported
 class Store  (src/db/store.ts:57) #260 called from 6 files · file imported by 37 · 135 refs · exported
 method Store.listFiles  (src/db/store.ts:169) #270 called from 10 files · file imported by 37 · 17 refs · exported
 method Store.getSymbolById  (src/db/store.ts:567) #283 called from 11 files · file imported by 37 · 20 refs · exported
@@ -40,21 +40,21 @@ method Store.getFileByPath  (src/db/store.ts:155) #269 called from 9 files · fi
 method Store.searchSymbols  (src/db/store.ts:453) #279 called from 9 files · file imported by 37 · 20 refs · exported
 method Store.close  (src/db/store.ts:138) #266 called from 6 files · file imported by 37 · 92 refs · exported
 method Store.edgesFor  (src/db/store.ts:1031) #312 called from 7 files · file imported by 37 · 22 refs · exported
-function pageFor  (src/tools/tokens.ts:366) #1597 called from 10 files · file imported by 17 · 34 refs · exported
+function pageFor  (src/tools/tokens.ts:366) #1598 called from 10 files · file imported by 17 · 34 refs · exported
 function loadConfig  (src/config.ts:83) #224 called from 6 files · file imported by 28 · 66 refs · exported
 function parse  (src/parsing/loader.ts:40) #1346 called from 19 files · file imported by 7 · 33 refs · exported
 method Store.getMeta  (src/db/store.ts:142) #267 called from 7 files · file imported by 37 · 22 refs · exported
 class Indexer  (src/indexer/indexer.ts:54) #890 called from 6 files · file imported by 25 · 70 refs · exported
 method Store.symbolsByExactName  (src/db/store.ts:501) #280 called from 6 files · file imported by 37 · 10 refs · exported
-function estimateTokens  (src/tools/tokens.ts:81) #1571 called from 6 files · file imported by 17 · 51 refs · exported
-function formatSymbolLine  (src/tools/format.ts:89) #1426 called from 7 files · file imported by 13 · 31 refs · exported
+function estimateTokens  (src/tools/tokens.ts:81) #1572 called from 6 files · file imported by 17 · 51 refs · exported
+function formatSymbolLine  (src/tools/format.ts:89) #1427 called from 7 files · file imported by 13 · 31 refs · exported
 method Store.stats  (src/db/store.ts:1259) #329 called from 3 files · file imported by 37 · 54 refs · exported
 method Store.setMeta  (src/db/store.ts:149) #268 called from 5 files · file imported by 37 · 14 refs · exported
-function createServer  (src/server.ts:9) #1388 called from 5 files · file imported by 13 · 38 refs · exported · entry
+function createServer  (src/server.ts:9) #1389 called from 5 files · file imported by 13 · 38 refs · exported · entry
 method Store.symbolsForFile  (src/db/store.ts:560) #282 called from 5 files · file imported by 37 · 7 refs · exported
 method Store.symbolAt  (src/db/store.ts:575) #284 called from 4 files · file imported by 37 · 7 refs · exported
 function extractFile  (src/parsing/extractor.ts:63) #1153 called from 3 files · file imported by 30 · 36 refs · exported
-function normalizeRel  (src/tools/format.ts:13) #1421 called from 6 files · file imported by 13 · 19 refs · exported
+function normalizeRel  (src/tools/format.ts:13) #1422 called from 6 files · file imported by 13 · 19 refs · exported
 method Store.historyStats  (src/db/store.ts:1297) #333 called from 4 files · file imported by 37 · 9 refs · exported
 declared base types not resolved in-index (the framework surface): AActor (1) · CharacterBody2D (1) · Error (1) · ModuleRules (1) · MonoBehaviour (1)
 

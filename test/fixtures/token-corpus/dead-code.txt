@@ -4,25 +4,26 @@ method Store.listOccurrenceRows(): OccurrenceRow[]  (src/db/store.ts:625) #288
 method Store.commitMeta(shas: string[]): Map<string, { ts: number; author: string; subject: string }>  (src/db/store.ts:1364) #337
     possibly dead — named in test/fixtures/token-corpus/dead-code.txt — config or manifest, invisible to the graph
 function isNeverIndexed(path: string): boolean  (src/docs.ts:97) #446
+    possibly dead — named in test/fixtures/token-corpus/dead-code.txt — config or manifest, invisible to the graph
 method FeatureExtractor.dispose(): Promise<void>*  (src/embeddings/model.ts:79) #510
-    possibly dead — 9 same-name usage(s) elsewhere (dynamic dispatch?); named in test/fixtures/token-corpus/dead-code.txt — config or manifest, invisible to the graph
+    possibly dead — 9 same-name usage(s) elsewhere (dynamic dispatch?); named in CONTRIBUTING.md — config or manifest, invisible to the graph
 async Watcher.settle(): Promise<void>  (src/indexer/watcher.ts:85) #961
     possibly dead — named in test/fixtures/token-corpus/dead-code.txt — config or manifest, invisible to the graph
 method LspClient.filesChanged(relPaths: string[]): void  (src/lsp/client.ts:249) #1019
     possibly dead — 2 same-name usage(s) elsewhere (dynamic dispatch?); named in test/fixtures/token-corpus/dead-code.txt — config or manifest, invisible to the graph
-function ancestorDirs(path: string): string[]  (src/tools/paths.ts:25) #1515
-    possibly dead — named in test/fixtures/token-corpus/dead-code.txt — config or manifest, invisible to the graph
+function ancestorDirs(path: string): string[]  (src/tools/paths.ts:25) #1516
+    possibly dead — named in test/fixtures/token-corpus/dir-outline.txt — config or manifest, invisible to the graph
 test-only files (18 unreferenced helper(s)):
-  async function callText(name: string, args: Record<string, unknown> = {}): Promise<string>*  (test/engines.test.ts:170) #1695
-  async function callText(name: string, args: Record<string, unknown> = {}): Promise<string>*  (test/engines.test.ts:227) #1697
-  func add_score(points):  (test/fixtures/godot-sample/autoload/game_state.gd:5) #1726
-  class Player — class_name Player  (test/fixtures/godot-sample/player.gd:2) #1727
-  const HudScene = preload("res://player.tscn")  (test/fixtures/godot-sample/player.gd:9) #1730
-  class Repository:  (test/fixtures/py-sample/app.py:18) #1736
-  def Repository._private_helper(self):*  (test/fixtures/py-sample/app.py:30) #1740
-  class Child(BlockNode):  (test/fixtures/py-sample/pkg/child.py:4) #1741
-  def Child.rebuild(self):  (test/fixtures/py-sample/pkg/child.py:9) #1743
-  function report(x: number): number  (test/fixtures/ts-sample/src/calculator.ts:12) #1748
+  async function callText(name: string, args: Record<string, unknown> = {}): Promise<string>*  (test/engines.test.ts:170) #1696
+  async function callText(name: string, args: Record<string, unknown> = {}): Promise<string>*  (test/engines.test.ts:227) #1698
+  func add_score(points):  (test/fixtures/godot-sample/autoload/game_state.gd:5) #1727
+  class Player — class_name Player  (test/fixtures/godot-sample/player.gd:2) #1728
+  const HudScene = preload("res://player.tscn")  (test/fixtures/godot-sample/player.gd:9) #1731
+  class Repository:  (test/fixtures/py-sample/app.py:18) #1737
+  def Repository._private_helper(self):*  (test/fixtures/py-sample/app.py:30) #1741
+  class Child(BlockNode):  (test/fixtures/py-sample/pkg/child.py:4) #1742
+  def Child.rebuild(self):  (test/fixtures/py-sample/pkg/child.py:9) #1744
+  function report(x: number): number  (test/fixtures/ts-sample/src/calculator.ts:12) #1749
 unused exports (referenced only inside their own file): 24
   function configurePragmas(db: Database): void  (src/db/schema.ts:121) #239
   function runtimeDir(): string  (src/embeddings/model.ts:38) #497
@@ -44,7 +45,7 @@ unused exports (referenced only inside their own file): 24
   function findDotnet(): string | null  (src/lsp/acquire.ts:73) #982
   function namePosition(ctx: AppContext, sym: SymbolRow): LspPosition | null  (src/lsp/overlay.ts:20) #1053
   async function loadLanguage(id: LanguageId): Promise<Language>  (src/parsing/loader.ts:29) #1345
-  function kindPrefix(sym: Pick<SymbolRow, 'kind' | 'signature'>): string  (src/tools/format.ts:37) #1423
-  function spliceDecl( kind: string, qualifiedName: string, name: string, signature: string, ): string | null  (src/tools/format.ts:65) #1425
-  function buildDirTree( files: Array<{ id: number; path: string; lang: FileLang; isTest: boolean }>, sizes: Map<string, number>, symbolCounts: Map<number, number>, depth: number, ): { nodes: Map<string, DirNode>; fileToDir: Map<number, string> }  (src/tools/repomap.ts:63) #1549
-  function computeDirFan( pairs: Array<{ src: number; dst: number }>, fileToDir: Map<number, string>, nodes: Map<string, DirNode>, ): void  (src/tools/repomap.ts:105) #1550
+  function kindPrefix(sym: Pick<SymbolRow, 'kind' | 'signature'>): string  (src/tools/format.ts:37) #1424
+  function spliceDecl( kind: string, qualifiedName: string, name: string, signature: string, ): string | null  (src/tools/format.ts:65) #1426
+  function buildDirTree( files: Array<{ id: number; path: string; lang: FileLang; isTest: boolean }>, sizes: Map<string, number>, symbolCounts: Map<number, number>, depth: number, ): { nodes: Map<string, DirNode>; fileToDir: Map<number, string> }  (src/tools/repomap.ts:63) #1550
+  function computeDirFan( pairs: Array<{ src: number; dst: number }>, fileToDir: Map<number, string>, nodes: Map<string, DirNode>, ): void  (src/tools/repomap.ts:105) #1551

@@ -37,6 +37,8 @@ export type ScanReason = 'regex' | 'no-tokens' | 'disabled' | 'index-miss';
 
 export interface ContentSearchResult {
   files: FileHits[];
+  /** Files found before `limit`/`offset` — the page count would misreport totals. */
+  totalFiles: number;
   totalHits: number;
   tier: SearchTier;
   scanReason?: ScanReason;
@@ -131,7 +133,7 @@ function scanFile(
 export function searchContent(ctx: AppContext, args: ContentSearchArgs): ContentSearchResult {
   const matcher = buildMatcher(args);
   if ('error' in matcher) {
-    return { files: [], totalHits: 0, tier: 'indexed', notes: [], error: matcher.error };
+    return { files: [], totalFiles: 0, totalHits: 0, tier: 'indexed', notes: [], error: matcher.error };
   }
   const notes: string[] = [];
   const scope = { pathPrefix: args.pathPrefix, ext: args.ext };
@@ -205,6 +207,7 @@ export function searchContent(ctx: AppContext, args: ContentSearchArgs): Content
   files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   return {
     files: files.slice(args.offset, args.offset + args.limit),
+    totalFiles: files.length,
     totalHits,
     tier,
     ...(scanReason ? { scanReason } : {}),

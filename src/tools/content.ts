@@ -86,8 +86,12 @@ export function registerContentTool(server: McpServer, ctx: AppContext): void {
         if (f.more > 0) body.push(`  … +${f.more} more (raise max_per_file)`);
       }
 
+      // counts describe the whole result, not this page — a continuation that
+      // said "3 files" while 40 matched would be a wrong answer, not a terse one
+      const shownNote =
+        result.files.length < result.totalFiles ? `, showing ${result.files.length}` : '';
       const sticky = [
-        `"${args.query}": ${result.totalHits} hit(s) in ${result.files.length} file(s) (${how})`,
+        `"${args.query}": ${result.totalHits} hit(s) in ${result.totalFiles} file(s)${shownNote} (${how})`,
         ...result.notes.map((n) => `note: ${n}`),
       ];
       return text(pageFor('search_content', args, body, { sticky }));
