@@ -19,7 +19,8 @@ export function createServer(ctx: AppContext): McpServer {
         'READ: get_file_outline instead of opening a file (pass a directory for a package API surface), ' +
         'get_symbol_info for one definition, context_pack for a budgeted briefing on a symbol ' +
         '(source + callers/callees + types + tests in one call), batch_symbols for many #ids.\n' +
-        'FIND: search_symbols by name, semantic_search by behavior in plain language, ast_query for ' +
+        'FIND: search_symbols by name, search_content by literal text (string literals, config keys, env ' +
+        'vars, TODOs — and non-code files), semantic_search by behavior in plain language, ast_query for ' +
         'structural patterns, find_similar_code for "does this helper already exist?", find_route for ' +
         '"what serves this URL?".\n' +
         'FLOW: find_references, call_hierarchy, type_hierarchy, get_dependencies, trace_path, ' +
@@ -29,9 +30,9 @@ export function createServer(ctx: AppContext): McpServer {
         'AFTER EDITING: verify_changes checks your working tree against git HEAD for broken imports, ' +
         'stranded references, and signature changes with live callers. Call it before running tests.\n' +
         'Every list tool takes max_tokens, and a truncated response returns a cursor — pass it back with ' +
-        'the same arguments to continue instead of re-asking larger. Graph edges carry a confidence and ' +
-        'a provenance (lsp = exact, index = heuristic); treat low-confidence edges as hints. The index ' +
-        'refreshes automatically while serving.',
+        'the same arguments to continue instead of re-asking larger. Provenance is stated once per answer ' +
+        'when rows share it (lsp = exact, index = heuristic) and per row where they differ; treat ' +
+        'low-confidence edges as hints. The index refreshes automatically while serving.',
     },
   );
   registerTools(server, ctx);

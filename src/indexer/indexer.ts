@@ -2,11 +2,12 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AtlasConfig } from '../config.js';
-import type { LanguageId } from '../types.js';
+import type { DocFormat, LanguageId } from '../types.js';
 import type { Store } from '../db/store.js';
 import { extractorFor } from '../parsing/registry.js';
 import { extractFile } from '../parsing/extractor.js';
 import { languageForPath } from '../languages.js';
+import { docFormatForPath, isUnsearchableBlob } from '../docs.js';
 import { buildChunks } from '../embeddings/chunker.js';
 import { assetForPath, isBinaryAssetKind, type AssetInfo } from '../engines/detect.js';
 import { extractAssetRefs } from '../engines/registry.js';
@@ -16,7 +17,7 @@ import { isTestPath } from '../analysis/testish.js';
 import { frameworkForFile } from '../frameworks/detect.js';
 import { extractRoutes } from '../frameworks/registry.js';
 import { FileRouteDetector, extractFileRoutes, isMarkerPath } from '../frameworks/fileroutes.js';
-import { scanWorkspace } from './scanner.js';
+import { scanWorkspace, type SkippedFile } from './scanner.js';
 
 export interface IndexProgress {
   state: 'idle' | 'indexing' | 'ready' | 'error';
@@ -25,6 +26,8 @@ export interface IndexProgress {
   changedFiles: number;
   removedFiles: number;
   errors: Array<{ path: string; message: string }>;
+  /** Deliberately not indexed (size), kept apart from errors — a choice, not a failure. */
+  skipped: SkippedFile[];
   startedAt: number | null;
   finishedAt: number | null;
   /** Result of the last cross-file resolution pass, if one has run. */
@@ -56,6 +59,7 @@ export class Indexer {
     changedFiles: 0,
     removedFiles: 0,
     errors: [],
+    skipped: [],
     startedAt: null,
     finishedAt: null,
     resolve: null,
@@ -122,8 +126,9 @@ export class Indexer {
     this.fileRoutes.invalidate();
 
     try {
-      const { files: scanned, assets } = scanWorkspace(this.config);
-      p.totalFiles = scanned.length;
+      const { files: scanned, assets, docs, skipped } = scanWorkspace(this.config);
+      p.totalFiles = scanned.length + docs.length;
+      p.skipped = skipped;
       const batch = this.newBatch();
 
       const seen = new Set<string>();
@@ -141,7 +146,22 @@ export class Indexer {
         if (p.processedFiles % 20 === 0) await new Promise((r) => setImmediate(r));
       }
 
-      for (const known of this.store.listFiles()) {
+      for (const doc of docs) {
+        seen.add(doc.relPath);
+        try {
+          this.indexDoc(doc.relPath, doc.absPath, doc.format, doc.size, doc.mtimeMs);
+        } catch (err) {
+          if (p.errors.length < 50) {
+            p.errors.push({ path: doc.relPath, message: err instanceof Error ? err.message : String(err) });
+          }
+        }
+        p.processedFiles++;
+        if (p.processedFiles % 20 === 0) await new Promise((r) => setImmediate(r));
+      }
+
+      // listAllFiles, not listFiles: orphan cleanup must see doc rows too, or a
+      // deleted README stays in the index and in search results forever
+      for (const known of this.store.listAllFiles()) {
         // 'uasset' file rows are synthetic (asset pipeline); the asset cleanup
         // below owns their lifecycle via removeAsset
         if (!seen.has(known.path) && known.lang !== 'uasset') this.removeOne(known.path, known.id, batch);
@@ -163,6 +183,9 @@ export class Indexer {
       }
 
       await this.resolveBatch(batch);
+      // segments accumulate one per inserted row; merging them is ~100ms for a
+      // few thousand files and only worth it once, at the end of a full sweep
+      if (this.config.content.enabled) this.store.optimizeContentIndex();
       p.state = 'ready';
     } catch (err) {
       p.state = 'error';
@@ -211,7 +234,21 @@ export class Indexer {
           }
         }
         const lang = languageForPath(rel);
-        if (!lang || stat.size > this.config.maxFileBytes) continue;
+        if (!lang) {
+          // text-only file: no parse, just keep its body searchable
+          const format = assetInfo ? undefined : docFormatForPath(rel);
+          if (format && stat.size <= this.config.maxFileBytes) {
+            try {
+              this.indexDoc(rel, abs, format, stat.size, stat.mtimeMs);
+            } catch (err) {
+              if (p.errors.length < 50) {
+                p.errors.push({ path: rel, message: err instanceof Error ? err.message : String(err) });
+              }
+            }
+          }
+          continue;
+        }
+        if (stat.size > this.config.maxFileBytes) continue;
         try {
           await this.indexOne(rel, abs, lang.id, stat.size, stat.mtimeMs, batch);
         } catch (err) {
@@ -321,12 +358,54 @@ export class Indexer {
       if (app) routes = extractFileRoutes(app, relPath, extraction);
     }
     const fileId = this.store.replaceFile(
-      { path: relPath, lang, hash, size, mtimeMs, isTest: isTestPath(relPath, lang) },
+      {
+        path: relPath,
+        lang,
+        hash,
+        size,
+        mtimeMs,
+        isTest: isTestPath(relPath, lang),
+        // the source is already in hand; a minified bundle is skipped for
+        // content only, its symbols are still indexed
+        body: this.config.content.enabled && !isUnsearchableBlob(source) ? source : null,
+      },
       extraction,
       chunks,
       routes,
     );
     batch.changedFileIds.push(fileId);
+    this.progress.changedFiles++;
+  }
+
+  /**
+   * A text-only file: a row and a searchable body, no parsing. Everything that
+   * reasons about code shape filters these out through `files.kind`.
+   */
+  private indexDoc(
+    relPath: string,
+    absPath: string,
+    format: DocFormat,
+    size: number,
+    mtimeMs: number,
+  ): void {
+    if (!this.config.content.enabled) return;
+    const source = readFileSync(absPath, 'utf8');
+    const hash = createHash('sha1').update(source).digest('hex');
+    const existing = this.store.getFileByPath(relPath);
+    if (existing && existing.hash === hash) return;
+    this.store.replaceFile(
+      {
+        path: relPath,
+        lang: format,
+        hash,
+        size,
+        mtimeMs,
+        isTest: false,
+        kind: 'doc',
+        body: isUnsearchableBlob(source) ? null : source,
+      },
+      { symbols: [], occurrences: [], imports: [] },
+    );
     this.progress.changedFiles++;
   }
 }

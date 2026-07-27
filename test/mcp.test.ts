@@ -65,6 +65,7 @@ describe('MCP server end-to-end', () => {
       'project_overview',
       'reindex',
       'repo_map',
+      'search_content',
       'search_reflection',
       'search_symbols',
       'semantic_search',

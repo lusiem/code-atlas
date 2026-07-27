@@ -33,6 +33,10 @@ const configFileSchema = z
       })
       .partial()
       .default({}),
+    content: z
+      .object({ enabled: z.boolean().default(true) })
+      .partial()
+      .default({}),
   })
   .partial();
 
@@ -63,6 +67,11 @@ export interface AtlasConfig {
    * recompute on a tool-call path.
    */
   history: { enabled: boolean; window: string; maxCommits: number };
+  /**
+   * Text search over file contents. On by default; the escape hatch is for
+   * repos where the extra ~0.3-0.5x index over the corpus is unwelcome.
+   */
+  content: { enabled: boolean };
   /** Absolute path of the SQLite index. */
   dbPath: string;
   /** Directory holding the index and other per-project state. */
@@ -112,6 +121,7 @@ export function loadConfig(rootInput: string): AtlasConfig {
       window: fileValues.history?.window ?? '12 months',
       maxCommits: fileValues.history?.maxCommits ?? 5000,
     },
+    content: { enabled: fileValues.content?.enabled ?? true },
     stateDir,
     dbPath: join(stateDir, 'index.db'),
   };

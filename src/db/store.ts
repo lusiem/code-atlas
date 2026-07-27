@@ -1239,11 +1239,16 @@ export class Store {
       .all() as Array<{ id: number; path: string; lang: FileLang; startLine: number }>;
   }
 
+  /**
+   * Code only. A docs-heavy repo would otherwise headline as `markdown 43%`,
+   * which is true of the file count and useless as a description of the code.
+   */
   countsByLanguage(): Array<{ lang: LanguageId; files: number; symbols: number }> {
     return this.db
       .prepare(
         `SELECT f.lang, COUNT(DISTINCT f.id) AS files, COUNT(s.id) AS symbols
          FROM files f LEFT JOIN symbols s ON s.file_id = f.id
+         WHERE f.kind = 'code'
          GROUP BY f.lang ORDER BY files DESC`,
       )
       .all() as Array<{ lang: LanguageId; files: number; symbols: number }>;

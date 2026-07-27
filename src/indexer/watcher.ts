@@ -5,6 +5,7 @@ import ignoreFactory, { type Ignore } from 'ignore';
 import type { AtlasConfig } from '../config.js';
 import { assetForPath } from '../engines/detect.js';
 import { languageForPath } from '../languages.js';
+import { docFormatForPath } from '../docs.js';
 import { CONFIG_FILE_NAME } from '../config.js';
 import type { Indexer } from './indexer.js';
 import { DEFAULT_IGNORES } from './scanner.js';
@@ -101,7 +102,7 @@ export class Watcher {
       this.needsFullSweep = true;
       this.igCache.clear();
     } else {
-      if (!languageForPath(rel) && !assetForPath(rel)) return;
+      if (!languageForPath(rel) && !assetForPath(rel) && !docFormatForPath(rel)) return;
       if (this.isIgnoredRel(rel, false)) return;
       this.pending.add(rel);
     }

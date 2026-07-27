@@ -20,6 +20,7 @@ import { registerGraphTools } from './graph.js';
 import { registerHealthTools } from './health.js';
 import { registerImpactTool } from './impact.js';
 import { registerPackTool } from './pack.js';
+import { registerContentTool } from './content.js';
 import { registerHistoryTools } from './history.js';
 import { registerRepoMapTool } from './repomap.js';
 import { detectEntryPoints } from '../analysis/entrypoints.js';
@@ -50,6 +51,7 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
   registerHealthTools(server, ctx);
   registerFrameworkTools(server, ctx);
   registerRepoMapTool(server, ctx);
+  registerContentTool(server, ctx);
   registerHistoryTools(server, ctx);
 
   server.registerTool(
@@ -168,6 +170,22 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
             : `history: ${h.commits} commits cached (${ctx.config.history.window}` +
                 `${head ? `, HEAD ${head.slice(0, 8)}` : ''}` +
                 `${h.oldest ? `, back to ${new Date(h.oldest * 1000).toISOString().slice(0, 10)}` : ''})`,
+        );
+      }
+      if (!ctx.config.content.enabled) {
+        lines.push('content: disabled — search_content falls back to a bounded direct scan');
+      } else {
+        const c = ctx.store.contentStats();
+        lines.push(
+          `content: ${c.indexed} file(s) searchable by text (${c.docs} non-code)` +
+            (c.total > c.indexed ? `, ${c.total - c.indexed} not searchable (minified or generated)` : ''),
+        );
+      }
+      if (p.skipped.length > 0) {
+        const largest = [...p.skipped].sort((a, b) => b.size - a.size)[0]!;
+        lines.push(
+          `skipped: ${p.skipped.length} file(s) over maxFileBytes (${Math.round(ctx.config.maxFileBytes / 1024 / 1024)} MB)` +
+            ` — largest ${largest.relPath} (${Math.round(largest.size / 1024 / 1024)} MB)`,
         );
       }
       // capability inventory belongs with the other degradation reporting

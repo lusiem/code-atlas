@@ -3,8 +3,9 @@ import { join } from 'node:path';
 import ignoreFactory, { type Ignore } from 'ignore';
 import type { AtlasConfig } from '../config.js';
 import { assetForPath, isBinaryAssetKind, type AssetInfo } from '../engines/detect.js';
+import { docFormatForPath } from '../docs.js';
 import { languageForPath } from '../languages.js';
-import type { LanguageId } from '../types.js';
+import type { DocFormat, LanguageId } from '../types.js';
 
 export interface ScannedFile {
   /** Path relative to root, forward slashes. */
@@ -23,9 +24,31 @@ export interface ScannedAsset {
   mtimeMs: number;
 }
 
+export interface ScannedDoc {
+  relPath: string;
+  absPath: string;
+  format: DocFormat;
+  size: number;
+  mtimeMs: number;
+}
+
+/** A file the sweep saw and deliberately did not index, for index_status. */
+export interface SkippedFile {
+  relPath: string;
+  size: number;
+  reason: 'too-large';
+}
+
 export interface ScanResult {
   files: ScannedFile[];
   assets: ScannedAsset[];
+  docs: ScannedDoc[];
+  /**
+   * Kept separate from indexing errors: a size skip is a decision, not a
+   * failure, but it has to be visible — content search makes "why did it not
+   * find that string?" a question people actually ask.
+   */
+  skipped: SkippedFile[];
 }
 
 /** Directories that are never worth indexing, regardless of gitignore. */
@@ -84,10 +107,12 @@ export function scanWorkspace(config: AtlasConfig): ScanResult {
   const rootIg = ignoreFactory().add(DEFAULT_IGNORES).add(config.exclude);
   const results: ScannedFile[] = [];
   const assets: ScannedAsset[] = [];
+  const docs: ScannedDoc[] = [];
+  const skipped: SkippedFile[] = [];
   walk(config.root, '', [{ base: '', ig: rootIg }]);
   results.sort((a, b) => (a.relPath < b.relPath ? -1 : 1));
   assets.sort((a, b) => (a.relPath < b.relPath ? -1 : 1));
-  return { files: results, assets };
+  return { files: results, assets, docs, skipped };
 
   function isIgnored(frames: MatcherFrame[], relPath: string, isDir: boolean): boolean {
     const probe = isDir ? `${relPath}/` : relPath;
@@ -125,7 +150,9 @@ export function scanWorkspace(config: AtlasConfig): ScanResult {
       } else if (entry.isFile()) {
         const lang = languageForPath(entry.name);
         const asset = assetForPath(entry.name);
-        if (!lang && !asset) continue;
+        // a doc format only counts when nothing better claims the file
+        const doc = lang || asset ? undefined : docFormatForPath(entry.name);
+        if (!lang && !asset && !doc) continue;
         if (isIgnored(localFrames, rel, false)) continue;
         const abs = join(absDir, entry.name);
         let stat;
@@ -133,6 +160,11 @@ export function scanWorkspace(config: AtlasConfig): ScanResult {
           stat = statSync(abs);
         } catch {
           continue;
+        }
+        if ((lang || doc) && stat.size > config.maxFileBytes) {
+          // used to be a bare `continue`: no row, no error, nothing in
+          // index_status to explain the absence
+          skipped.push({ relPath: rel, size: stat.size, reason: 'too-large' });
         }
         if (lang && stat.size <= config.maxFileBytes) {
           results.push({
@@ -142,6 +174,9 @@ export function scanWorkspace(config: AtlasConfig): ScanResult {
             size: stat.size,
             mtimeMs: stat.mtimeMs,
           });
+        }
+        if (doc && stat.size <= config.maxFileBytes) {
+          docs.push({ relPath: rel, absPath: abs, format: doc, size: stat.size, mtimeMs: stat.mtimeMs });
         }
         const assetCap = asset && isBinaryAssetKind(asset.kind) ? config.maxAssetFileBytes : config.maxFileBytes;
         if (asset && stat.size <= assetCap) {
