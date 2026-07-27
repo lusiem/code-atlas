@@ -764,17 +764,29 @@ export class Store {
    * References to a symbol: occurrences resolved to it, plus unresolved
    * same-name occurrences as low-confidence candidates.
    */
-  referencesTo(symbolId: number, name: string, limit: number, offset: number): ReferenceRow[] {
+  /**
+   * `role` filters in SQL rather than in the caller. Filtering the returned page
+   * instead meant a hot symbol could answer `role: "write"` with nothing at all:
+   * the LIMIT was spent on reads before any write appeared.
+   */
+  referencesTo(
+    symbolId: number,
+    name: string,
+    limit: number,
+    offset: number,
+    role?: string | undefined,
+  ): ReferenceRow[] {
     return this.db
       .prepare(
         `SELECT o.id, f.path, o.name, o.role, o.start_line AS startLine, o.start_col AS startCol,
                 o.resolved_symbol_id AS resolvedSymbolId, o.confidence
          FROM occurrences o JOIN files f ON f.id = o.file_id
-         WHERE o.resolved_symbol_id = ? OR (o.resolved_symbol_id IS NULL AND o.name = ?)
+         WHERE (o.resolved_symbol_id = ? OR (o.resolved_symbol_id IS NULL AND o.name = ?))
+           AND (? IS NULL OR o.role = ?)
          ORDER BY (o.resolved_symbol_id IS NULL), f.path, o.start_line
          LIMIT ? OFFSET ?`,
       )
-      .all(symbolId, name, limit, offset) as ReferenceRow[];
+      .all(symbolId, name, role ?? null, role ?? null, limit, offset) as ReferenceRow[];
   }
 
   /**

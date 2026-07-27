@@ -5,18 +5,18 @@ depth limited to 0 to fit ~2500 tokens — 170 nested members collapsed; raise m
 39: interface SymbolSearchOptions #248  (+6 members)
 48: variable SYMBOL_SELECT = `… [private] #255
 56: class Store #256  (+98 members)
-1638: interface ImportRow #355  (+7 members)
-1648: interface SymbolLite #363  (+11 members)
-1662: interface OccurrenceRow #375  (+6 members)
-1671: interface EdgeInsert #382  (+5 members)
-1679: interface ReferenceRow #388  (+8 members)
-1690: interface EdgeRow #397  (+9 members)
-1702: interface DependencyRow #407  (+4 members)
-1710: interface AssetRecord #412  (+5 members)
-1718: interface AssetRefInsert #418  (+3 members)
-1724: interface AssetRefRow #422  (+3 members)
-1730: function normalize(rows: SymbolRow[]): SymbolRow[] [private] #426
-1736: function toFtsQuery(query: string): string | null [private] #427
-1745: function escapeLike(s: string): string [private] #428
-1750: function safeNames(json: string): string[] [private] #429
-1760: function computeQualifiedNames(extraction: FileExtraction): string[] #430
+1650: interface ImportRow #355  (+7 members)
+1660: interface SymbolLite #363  (+11 members)
+1674: interface OccurrenceRow #375  (+6 members)
+1683: interface EdgeInsert #382  (+5 members)
+1691: interface ReferenceRow #388  (+8 members)
+1702: interface EdgeRow #397  (+9 members)
+1714: interface DependencyRow #407  (+4 members)
+1722: interface AssetRecord #412  (+5 members)
+1730: interface AssetRefInsert #418  (+3 members)
+1736: interface AssetRefRow #422  (+3 members)
+1742: function normalize(rows: SymbolRow[]): SymbolRow[] [private] #426
+1748: function toFtsQuery(query: string): string | null [private] #427
+1757: function escapeLike(s: string): string [private] #428
+1762: function safeNames(json: string): string[] [private] #429
+1772: function computeQualifiedNames(extraction: FileExtraction): string[] #430

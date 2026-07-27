@@ -131,6 +131,15 @@ describe('MCP server end-to-end', () => {
     expect(text).toMatch(/src\/calculator\.ts:\d+:\d+ call \(resolved/);
   });
 
+  it('find_references filters by role in the query, not after the limit', async () => {
+    // filtering the returned page meant a hot symbol could answer role:"write"
+    // with nothing at all, because the limit was spent on reads first
+    const text = await callText('find_references', { name: 'add', role: 'call', limit: 3 });
+    for (const line of text.split('\n').filter((l) => /^\S+:\d+:\d+ /.test(l))) {
+      expect(line).toMatch(/:\d+:\d+ call\b/);
+    }
+  });
+
   it('call_hierarchy walks callers transitively', async () => {
     const text = await callText('call_hierarchy', { name: 'add', direction: 'in', depth: 2 });
     expect(text).toContain('callers of function add');
@@ -234,7 +243,8 @@ describe('MCP server end-to-end', () => {
 
   it('type_hierarchy explains an empty result per direction', async () => {
     const text = await callText('type_hierarchy', { name: 'Color', direction: 'sub' });
-    expect(text).toContain('enum Color: no subtypes in the index');
+    expect(text).toContain('subtypes of enum Color'); // header names the symbol
+    expect(text).toContain('no subtypes in the index'); // note does not repeat it
   });
 
   it('generate_diagram reports missing symbols gracefully', async () => {

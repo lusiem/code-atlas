@@ -4,5 +4,5 @@ src/tools/graph.ts:2  zod  ->  (external)  { z }
 src/tools/graph.ts:3  ../context.js  ->  src/context.ts  { AppContext }
 src/tools/graph.ts:4  ../types.js  ->  src/types.ts  { EdgeKind, SymbolRow }
 src/tools/graph.ts:5  ../lsp/overlay.js  ->  src/lsp/overlay.ts  { lspCallHierarchy, lspReferences, relFromUri }
-src/tools/graph.ts:6  ./format.js  ->  src/tools/format.ts  { emptyGraphNote, formatSymbolLine, normalizeRel, paginationFooter, text }
-src/tools/graph.ts:7  ./tokens.js  ->  src/tools/tokens.ts  { cursorArg, maxTokensArg, pageFor }
+src/tools/graph.ts:6  ./format.js  ->  src/tools/format.ts  { emptyGraphNote, formatSymbolLine, hoistTag, hoistedNote, normalizeRel, paginationFooter, text }
+src/tools/graph.ts:15  ./tokens.js  ->  src/tools/tokens.ts  { cursorArg, maxTokensArg, pageFor }

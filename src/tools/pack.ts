@@ -6,7 +6,7 @@ import type { EdgeRow } from '../db/store.js';
 import { testsForSymbol } from '../analysis/tests-for.js';
 import { semanticSearch } from '../embeddings/search.js';
 import { lspHoverIfRunning } from '../lsp/overlay.js';
-import { formatSymbolLine, readSnippet, renderOutline, text } from './format.js';
+import { formatSymbolLine, hoistTag, readSnippet, renderOutline, text } from './format.js';
 import { CALL_KINDS, TYPE_KINDS, findSymbol, symbolArgs } from './graph.js';
 import { estimateTokens } from './tokens.js';
 
@@ -19,14 +19,19 @@ const EDGE_TOP = 8;
 const OUTLINE_CAP = 30;
 const TEST_TOP = 5;
 
-function edgeLine(e: EdgeRow): string {
-  return `${e.symbolKind} ${e.qualifiedName} (${e.path}:${e.startLine}) #${e.symbolId} [${e.provenance} ${e.confidence.toFixed(2)}]`;
+function edgeLine(e: EdgeRow, tag: string): string {
+  return `${e.symbolKind} ${e.qualifiedName} (${e.path}:${e.startLine}) #${e.symbolId}${tag ? ` [${tag}]` : ''}`;
 }
 
 function edgeSection(ctx: AppContext, sym: SymbolRow, direction: 'in' | 'out', name: string): Section | null {
   const edges = ctx.store.edgesFor(sym.id, direction, CALL_KINDS);
   if (edges.length === 0) return null;
-  const lines = edges.slice(0, EDGE_TOP).map(edgeLine);
+  const top = edges.slice(0, EDGE_TOP);
+  // the section banner carries the provenance the rows share, so it is stated
+  // once per section instead of once per row
+  const { dominant, uniform, tagFor } = hoistTag(top, (e) => `${e.provenance} ${e.confidence.toFixed(2)}`);
+  if (dominant) name = `${name} (${uniform ? dominant : `${dominant} unless noted`})`;
+  const lines = top.map((e) => edgeLine(e, tagFor(e)));
   if (edges.length > EDGE_TOP) lines.push(`(+${edges.length - EDGE_TOP} more — call_hierarchy for the full tree)`);
   return { name, lines };
 }
@@ -86,12 +91,14 @@ export function registerPackTool(server: McpServer, ctx: AppContext): void {
         add({ name: `rest of ${sym.path}`, lines });
       }
 
+      // type context is a short mixed list, so each row keeps its own tag
       const typeLines: string[] = [];
+      const typeTag = (e: EdgeRow): string => `${e.provenance} ${e.confidence.toFixed(2)}`;
       for (const e of ctx.store.edgesFor(sym.id, 'out', TYPE_KINDS).slice(0, 5)) {
-        typeLines.push(`${e.edgeKind} ${edgeLine(e)}`);
+        typeLines.push(`${e.edgeKind} ${edgeLine(e, typeTag(e))}`);
       }
       for (const e of ctx.store.edgesFor(sym.id, 'in', TYPE_KINDS).slice(0, 5)) {
-        typeLines.push(`subtype ${edgeLine(e)}`);
+        typeLines.push(`subtype ${edgeLine(e, typeTag(e))}`);
       }
       const hover = await lspHoverIfRunning(ctx, sym);
       if (hover) typeLines.push('hover (lsp):', hover);

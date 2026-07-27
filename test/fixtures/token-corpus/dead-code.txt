@@ -2,7 +2,7 @@
 unreferenced symbols: 6 candidate(s)
 method Store.listOccurrenceRows — listOccurrenceRows(): OccurrenceRow[]  (src/db/store.ts:534) #279
     dead (high confidence)
-method Store.commitMeta — commitMeta(shas: string[]): Map<string, { ts: number; author: string; subject: string }>  (src/db/store.ts:1256) #328
+method Store.commitMeta — commitMeta(shas: string[]): Map<string, { ts: number; author: string; subject: string }>  (src/db/store.ts:1268) #328
     dead (high confidence)
 method FeatureExtractor.dispose — dispose(): Promise<void> [private]  (src/embeddings/model.ts:79) #494
     possibly dead — 9 same-name usage(s) elsewhere (dynamic dispatch?)
@@ -10,19 +10,19 @@ method Watcher.settle — async settle(): Promise<void>  (src/indexer/watcher.ts
     dead (high confidence)
 method LspClient.filesChanged — filesChanged(relPaths: string[]): void  (src/lsp/client.ts:249) #987
     possibly dead — 2 same-name usage(s) elsewhere (dynamic dispatch?)
-function ancestorDirs — function ancestorDirs(path: string): string[]  (src/tools/paths.ts:25) #1432
+function ancestorDirs — function ancestorDirs(path: string): string[]  (src/tools/paths.ts:25) #1440
     dead (high confidence)
 test-only files (18 unreferenced helper(s)):
-  function callText — async function callText(name: string, args: Record<string, unknown> = {}): Promise<string> [private]  (test/engines.test.ts:170) #1592
-  function callText — async function callText(name: string, args: Record<string, unknown> = {}): Promise<string> [private]  (test/engines.test.ts:227) #1594
-  function add_score — func add_score(points):  (test/fixtures/godot-sample/autoload/game_state.gd:5) #1623
-  class Player — class_name Player  (test/fixtures/godot-sample/player.gd:2) #1624
-  constant HudScene — const HudScene = preload("res://player.tscn")  (test/fixtures/godot-sample/player.gd:9) #1627
-  class Repository — class Repository:  (test/fixtures/py-sample/app.py:18) #1633
-  method Repository._private_helper — def _private_helper(self): [private]  (test/fixtures/py-sample/app.py:30) #1637
-  class Child — class Child(BlockNode):  (test/fixtures/py-sample/pkg/child.py:4) #1638
-  method Child.rebuild — def rebuild(self):  (test/fixtures/py-sample/pkg/child.py:9) #1640
-  function report — function report(x: number): number  (test/fixtures/ts-sample/src/calculator.ts:12) #1645
+  function callText — async function callText(name: string, args: Record<string, unknown> = {}): Promise<string> [private]  (test/engines.test.ts:170) #1614
+  function callText — async function callText(name: string, args: Record<string, unknown> = {}): Promise<string> [private]  (test/engines.test.ts:227) #1616
+  function add_score — func add_score(points):  (test/fixtures/godot-sample/autoload/game_state.gd:5) #1645
+  class Player — class_name Player  (test/fixtures/godot-sample/player.gd:2) #1646
+  constant HudScene — const HudScene = preload("res://player.tscn")  (test/fixtures/godot-sample/player.gd:9) #1649
+  class Repository — class Repository:  (test/fixtures/py-sample/app.py:18) #1655
+  method Repository._private_helper — def _private_helper(self): [private]  (test/fixtures/py-sample/app.py:30) #1659
+  class Child — class Child(BlockNode):  (test/fixtures/py-sample/pkg/child.py:4) #1660
+  method Child.rebuild — def rebuild(self):  (test/fixtures/py-sample/pkg/child.py:9) #1662
+  function report — function report(x: number): number  (test/fixtures/ts-sample/src/calculator.ts:12) #1667
 unused exports (referenced only inside their own file): 23
   function configurePragmas — function configurePragmas(db: Database): void  (src/db/schema.ts:116) #235
   function runtimeDir — function runtimeDir(): string  (src/embeddings/model.ts:38) #481
@@ -44,6 +44,6 @@ unused exports (referenced only inside their own file): 23
   function findDotnet — function findDotnet(): string | null  (src/lsp/acquire.ts:73) #950
   function namePosition — function namePosition(ctx: AppContext, sym: SymbolRow): LspPosition | null  (src/lsp/overlay.ts:19) #1021
   function loadLanguage — async function loadLanguage(id: LanguageId): Promise<Language>  (src/parsing/loader.ts:29) #1313
-  function kindPrefix — function kindPrefix(sym: Pick<SymbolRow, 'kind' | 'signature'>): string  (src/tools/format.ts:22) #1350
-  function buildDirTree — function buildDirTree( files: Array<{ id: number; path: string; lang: FileLang; isTest: boolean }>, sizes: Map<string, number>, symbolCounts: Map<number, number>, depth: number, ): { nodes: Map<string, DirNode>; fileToDir: Map<number, string> }  (src/tools/repomap.ts:63) #1466
-  function computeDirFan — function computeDirFan( pairs: Array<{ src: number; dst: number }>, fileToDir: Map<number, string>, nodes: Map<string, DirNode>, ): void  (src/tools/repomap.ts:105) #1467
+  function kindPrefix — function kindPrefix(sym: Pick<SymbolRow, 'kind' | 'signature'>): string  (src/tools/format.ts:22) #1351
+  function buildDirTree — function buildDirTree( files: Array<{ id: number; path: string; lang: FileLang; isTest: boolean }>, sizes: Map<string, number>, symbolCounts: Map<number, number>, depth: number, ): { nodes: Map<string, DirNode>; fileToDir: Map<number, string> }  (src/tools/repomap.ts:63) #1474
+  function computeDirFan — function computeDirFan( pairs: Array<{ src: number; dst: number }>, fileToDir: Map<number, string>, nodes: Map<string, DirNode>, ): void  (src/tools/repomap.ts:105) #1475

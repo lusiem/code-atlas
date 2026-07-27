@@ -125,7 +125,10 @@ function symbolImpact(
       reached.set(e.symbolId, {
         sym,
         depth: cur.depth + 1,
-        via: `${e.edgeKind}→${cur.name} [${e.provenance} ${e.confidence.toFixed(2)}]`,
+        // provenance word is hoisted into the summary; the number stays per row
+        // because `via` shows one edge of a multi-hop chain and the confidence is
+        // the only thing telling the reader how much to trust that hop
+        via: `${e.edgeKind}→${cur.name} ${e.confidence.toFixed(2)}`,
       });
       queue.push({ id: e.symbolId, name: sym.name, depth: cur.depth + 1 });
     }
@@ -299,7 +302,8 @@ export function registerImpactTool(server: McpServer, ctx: AppContext): void {
       }
       lines.push(
         `impact: ${files.size} file(s) affected (${testCount} TEST) within depth ${args.max_depth}, ` +
-          `${reached.size} symbols via call/type edges`,
+          `${reached.size} symbols via call/type edges — routes are index-resolved; ` +
+          `the number after each route is that edge's confidence`,
       );
       lines.push('');
       if (rows.length === 0) {
@@ -311,11 +315,13 @@ export function registerImpactTool(server: McpServer, ctx: AppContext): void {
         return text(lines.join('\n'));
       }
       const shown = rows.slice(args.offset, args.offset + args.limit);
-      const width = Math.min(60, Math.max(...shown.map((r) => r.path.length)));
       const body = shown.map((r) => {
-        const tag = r.isTest ? 'TEST ' : '     ';
+        // TEST stays per row — the sticky count is a total, this is the single
+        // most decision-relevant bit about *this* file. The alignment column that
+        // used to pad non-test rows is gone: a reader does not scan columns.
+        const tag = r.isTest ? 'TEST ' : '';
         const route = routeTags.get(r.path);
-        return `${tag}${r.path.padEnd(width)}  — via ${r.via} (depth ${r.depth})${route ? ` ${route}` : ''}`;
+        return `${tag}${r.path} — via ${r.via} (depth ${r.depth})${route ? ` ${route}` : ''}`;
       });
       const footer = paginationFooter(shown.length, args.limit, args.offset);
       // the seed/impact summary is sticky — a page of affected files means nothing

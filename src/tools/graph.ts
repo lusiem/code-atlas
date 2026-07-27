@@ -3,7 +3,15 @@ import { z } from 'zod';
 import type { AppContext } from '../context.js';
 import type { EdgeKind, SymbolRow } from '../types.js';
 import { lspCallHierarchy, lspReferences, relFromUri } from '../lsp/overlay.js';
-import { emptyGraphNote, formatSymbolLine, normalizeRel, paginationFooter, text } from './format.js';
+import {
+  emptyGraphNote,
+  formatSymbolLine,
+  hoistTag,
+  hoistedNote,
+  normalizeRel,
+  paginationFooter,
+  text,
+} from './format.js';
 import { cursorArg, maxTokensArg, pageFor } from './tokens.js';
 
 /** Shared `symbol_id | path+line | name` target schema for graph tools. */
@@ -57,8 +65,9 @@ export function findSymbol(ctx: AppContext, args: SymbolArgIn, prefix = ''): Fou
   return { ok: false, message: `provide ${p('symbol_id')}, ${p('path')}+${p('line')}, or ${p('name')}` };
 }
 
+/** Bare tag, so it can be hoisted into a header as prose or bracketed on a row. */
 function confidenceTag(confidence: number, provenance: string): string {
-  return `[${provenance} ${confidence.toFixed(2)}]`;
+  return `${provenance} ${confidence.toFixed(2)}`;
 }
 
 export const CALL_KINDS: EdgeKind[] = ['calls'];
@@ -112,8 +121,10 @@ function renderHierarchy(
   kinds: EdgeKind[],
   maxDepth: number,
   perNodeLimit: number,
-): string[] {
-  const lines: string[] = [];
+): { lines: string[]; provenance: string | null } {
+  // Rows keep their tag separate until the whole tree is walked, so a tag shared
+  // by most edges can be stated once in the header instead of on every line.
+  const rows: Array<{ text: string; tag: string | null }> = [];
   const visited = new Set<number>([rootId]);
   const walk = (id: number, depth: number): void => {
     if (depth > maxDepth) return;
@@ -121,12 +132,13 @@ function renderHierarchy(
     for (const e of edges.slice(0, perNodeLimit)) {
       const indent = '  '.repeat(depth);
       const kindNote = kinds.length > 1 ? `${e.edgeKind} ` : '';
-      lines.push(
-        `${indent}${kindNote}${e.symbolKind} ${e.qualifiedName} (${e.path}:${e.startLine}) #${e.symbolId} ${confidenceTag(e.confidence, e.provenance)}`,
-      );
+      rows.push({
+        text: `${indent}${kindNote}${e.symbolKind} ${e.qualifiedName} (${e.path}:${e.startLine}) #${e.symbolId}`,
+        tag: confidenceTag(e.confidence, e.provenance),
+      });
       if (visited.has(e.symbolId)) {
         if (ctx.store.edgesFor(e.symbolId, direction, kinds).length > 0) {
-          lines.push(`${indent}  (cycle — already shown)`);
+          rows.push({ text: `${indent}  (cycle — already shown)`, tag: null });
         }
         continue;
       }
@@ -134,11 +146,19 @@ function renderHierarchy(
       walk(e.symbolId, depth + 1);
     }
     if (edges.length > perNodeLimit) {
-      lines.push(`${'  '.repeat(depth)}(+${edges.length - perNodeLimit} more)`);
+      rows.push({ text: `${'  '.repeat(depth)}(+${edges.length - perNodeLimit} more)`, tag: null });
     }
   };
   walk(rootId, 1);
-  return lines;
+
+  const edgeRows = rows.filter((r): r is { text: string; tag: string } => r.tag !== null);
+  const { dominant, uniform, tagFor } = hoistTag(edgeRows, (r) => r.tag);
+  const lines = rows.map((r) => {
+    if (r.tag === null) return r.text;
+    const tag = tagFor(r as { text: string; tag: string });
+    return tag ? `${r.text} [${tag}]` : r.text;
+  });
+  return { lines, provenance: dominant ? hoistedNote('edges', dominant, uniform) : null };
 }
 
 export function registerGraphTools(server: McpServer, ctx: AppContext): void {
@@ -172,31 +192,36 @@ export function registerGraphTools(server: McpServer, ctx: AppContext): void {
       const precise = args.role ? null : await lspReferences(ctx, sym);
       if (precise && precise.length > 0) {
         const shown = precise.slice(args.offset, args.offset + args.limit);
-        const body = shown.map((r) => `${r.path}:${r.line}:${r.col} (lsp)`);
+        // every LSP row is exact by construction — state it once, not per row
+        const body = shown.map((r) => `${r.path}:${r.line}:${r.col}`);
         const footer = paginationFooter(shown.length, args.limit, args.offset);
         return text(pageFor('find_references', args, body, {
-          sticky: lines,
+          sticky: [lines[0]!, `${shown.length} usage(s): all exact (lsp)`, ''],
           ...(footer ? { tailNote: footer.replace(/^\n/, '') } : {}),
         }));
       }
 
-      let refs = ctx.store.referencesTo(sym.id, sym.name, args.limit + 1, args.offset);
-      if (args.role) refs = refs.filter((r) => r.role === args.role);
+      const refs = ctx.store.referencesTo(sym.id, sym.name, args.limit + 1, args.offset, args.role);
       if (refs.length === 0) {
         lines.push('no references found');
         return text(lines.join('\n'));
       }
       const shown = refs.slice(0, args.limit);
+      const tagOf = (r: (typeof shown)[number]): string =>
+        r.resolvedSymbolId === sym.id
+          ? `resolved ${r.confidence?.toFixed(2) ?? '?'}`
+          : 'name match only';
+      const { dominant, uniform, tagFor } = hoistTag(shown, tagOf);
       const body = shown.map((r) => {
-        const status =
-          r.resolvedSymbolId === sym.id
-            ? `resolved ${r.confidence?.toFixed(2) ?? '?'}`
-            : 'name match only';
-        return `${r.path}:${r.startLine}:${r.startCol} ${r.role} (${status})`;
+        const tag = tagFor(r);
+        return `${r.path}:${r.startLine}:${r.startCol} ${r.role}${tag ? ` (${tag})` : ''}`;
       });
+      const sticky = dominant
+        ? [lines[0]!, hoistedNote(`${shown.length} usage(s)`, dominant, uniform), '']
+        : lines;
       const footer = paginationFooter(shown.length, args.limit, args.offset);
       return text(pageFor('find_references', args, body, {
-        sticky: lines,
+        sticky,
         ...(footer ? { tailNote: footer.replace(/^\n/, '') } : {}),
       }));
     },
@@ -230,9 +255,13 @@ export function registerGraphTools(server: McpServer, ctx: AppContext): void {
         return text(pageFor('call_hierarchy', args, precise, { sticky: [header] }));
       }
 
-      const lines = renderHierarchy(ctx, sym.id, direction, CALL_KINDS, args.depth, 25);
-      if (lines.length === 0) return text(`${header}\n${emptyGraphNote(sym, 'calls', direction)}`);
-      return text(pageFor('call_hierarchy', args, lines, { sticky: [header] }));
+      const { lines, provenance } = renderHierarchy(ctx, sym.id, direction, CALL_KINDS, args.depth, 25);
+      if (lines.length === 0) {
+        return text(`${header}\n${emptyGraphNote(sym, 'calls', direction, { subject: 'short' })}`);
+      }
+      return text(pageFor('call_hierarchy', args, lines, {
+        sticky: provenance ? [header, provenance] : [header],
+      }));
     },
   );
 
@@ -312,10 +341,14 @@ export function registerGraphTools(server: McpServer, ctx: AppContext): void {
       if (!found.ok) return text(found.message);
       const sym = found.sym;
       const dir = args.direction === 'super' ? 'out' : 'in';
-      const lines = renderHierarchy(ctx, sym.id, dir, TYPE_KINDS, args.depth, 50);
+      const { lines, provenance } = renderHierarchy(ctx, sym.id, dir, TYPE_KINDS, args.depth, 50);
       const header = `${args.direction === 'super' ? 'supertypes of' : 'subtypes of'} ${sym.kind} ${sym.qualifiedName} (${sym.path}:${sym.startLine}) #${sym.id}`;
-      if (lines.length === 0) return text(`${header}\n${emptyGraphNote(sym, 'types', dir)}`);
-      return text(pageFor('type_hierarchy', args, lines, { sticky: [header] }));
+      if (lines.length === 0) {
+        return text(`${header}\n${emptyGraphNote(sym, 'types', dir, { subject: 'short' })}`);
+      }
+      return text(pageFor('type_hierarchy', args, lines, {
+        sticky: provenance ? [header, provenance] : [header],
+      }));
     },
   );
 

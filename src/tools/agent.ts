@@ -6,7 +6,7 @@ import { testsForSymbol } from '../analysis/tests-for.js';
 import { verifyChanges } from '../analysis/verify.js';
 import type { LanguageId } from '../types.js';
 import { LANGUAGES } from '../languages.js';
-import { formatSymbolLine, text } from './format.js';
+import { formatSymbolLine, hoistTag, text } from './format.js';
 import { findSymbol, symbolArgs } from './graph.js';
 import { cursorArg, fitLines, maxTokensArg, pageFor } from './tokens.js';
 
@@ -149,15 +149,29 @@ export function registerAgentTools(server: McpServer, ctx: AppContext): void {
         lines.push('no similar code found above the similarity floor');
         return text(lines.join('\n'));
       }
+      // the metric can genuinely differ per row while embedding coverage builds,
+      // so it is only hoisted when every hit actually agrees
+      const metricOf = (h: (typeof result.hits)[number]): string =>
+        h.metric === 'cosine' ? 'cos' : 'jaccard';
+      const { dominant, uniform, tagFor } = hoistTag(result.hits, metricOf);
       const fitted = fitLines(
         (v) =>
-          result.hits.map(
-            (h) => `[${h.metric === 'cosine' ? 'cos' : 'jaccard'} ${h.score.toFixed(2)}] ${formatSymbolLine(h.symbol, { verbosity: v })}`,
-          ),
+          result.hits.map((h) => {
+            const m = tagFor(h);
+            const score = h.score.toFixed(2);
+            // hoisted: the score alone. Otherwise the original `[metric score]`.
+            const prefix = m ? `[${m} ${score}] ` : `${score} `;
+            return `${prefix}${formatSymbolLine(h.symbol, { verbosity: v })}`;
+          }),
         args.max_tokens,
       );
       // the metric note is provenance for every line below it
-      const sticky = [...lines, result.note ? `(${result.note})` : '', fitted.note ?? ''].filter(Boolean);
+      const sticky = [
+        ...lines,
+        dominant ? `similarity: ${uniform ? dominant : `${dominant} unless a row says otherwise`}` : '',
+        result.note ? `(${result.note})` : '',
+        fitted.note ?? '',
+      ].filter(Boolean);
       return text(pageFor('find_similar_code', args, fitted.lines, { sticky }));
     },
   );

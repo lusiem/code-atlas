@@ -187,6 +187,58 @@ export function paginationFooter(shown: number, limit: number, offset: number): 
   return `\n(showing ${offset + 1}–${offset + shown}; pass offset=${offset + limit} for more)`;
 }
 
+/**
+ * Provenance is a property of the answer; a constant is a property of the header.
+ *
+ * A list where every row repeats `[index 0.90]` spends a large share of its budget
+ * restating one fact — measured at 39% of a `find_references` response. Stating it
+ * once is exactly as honest and costs it once, and it makes the rows that genuinely
+ * *differ* visible instead of hiding them in a column of identical tags.
+ *
+ * Only hoists when the shared value is genuinely dominant: a header promising
+ * "unless a row says otherwise" above mostly-annotated rows is worse than no header.
+ *
+ * The caller must put the returned line in the paginator's `sticky` block, not in
+ * the body — `paginateText` repeats sticky on every page, so a reader who only ever
+ * sees page 3 still gets the provenance. Hoisting into the body would turn a token
+ * saving into silent degradation.
+ */
+const HOIST_MIN_ROWS = 5;
+const HOIST_MIN_SHARE = 0.6;
+
+export function hoistTag<T>(
+  rows: readonly T[],
+  tagOf: (row: T) => string,
+): { dominant: string | null; uniform: boolean; tagFor: (row: T) => string } {
+  const counts = new Map<string, number>();
+  for (const r of rows) {
+    const tag = tagOf(r);
+    counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  }
+  let dominant: string | null = null;
+  let best = 0;
+  for (const [tag, n] of counts) {
+    if (n > best) {
+      best = n;
+      dominant = tag;
+    }
+  }
+  if (dominant === null || best < HOIST_MIN_ROWS || best / rows.length < HOIST_MIN_SHARE) {
+    return { dominant: null, uniform: false, tagFor: tagOf };
+  }
+  const winner = dominant;
+  return {
+    dominant: winner,
+    uniform: best === rows.length,
+    tagFor: (r) => (tagOf(r) === winner ? '' : tagOf(r)),
+  };
+}
+
+/** Header phrasing for a hoisted tag, so every tool says it the same way. */
+export function hoistedNote(subject: string, dominant: string, uniform: boolean): string {
+  return uniform ? `${subject}: all ${dominant}` : `${subject}: ${dominant} unless a row says otherwise`;
+}
+
 const NON_CALLABLE_KINDS: ReadonlySet<string> = new Set([
   'interface', 'trait', 'enum', 'type_alias', 'struct',
 ]);
@@ -204,8 +256,15 @@ export function emptyGraphNote(
   sym: Pick<SymbolRow, 'kind' | 'qualifiedName' | 'path'>,
   family: 'calls' | 'types',
   direction: 'in' | 'out' | 'both',
+  opts?: { subject?: 'full' | 'short' },
 ): string {
-  const who = `${sym.kind} ${sym.qualifiedName}`;
+  // Callers that already printed a header naming the symbol pass 'short', so the
+  // answer does not stutter the same `kind qualifiedName` on the very next line.
+  const short = opts?.subject === 'short';
+  const who = short ? 'it' : `${sym.kind} ${sym.qualifiedName}`;
+  // the `what` clauses are already sentences about the symbol, so in short form
+  // they stand alone rather than being introduced a second time
+  const lead = (what: string): string => (short ? what : `${who}: ${what}`);
   if (family === 'calls') {
     if (NON_CALLABLE_KINDS.has(sym.kind)) {
       return `${who} is not callable — call graphs cover functions and methods; its type hierarchy may be what you want`;
@@ -219,7 +278,7 @@ export function emptyGraphNote(
         : direction === 'out'
           ? 'it calls nothing the resolver could see'
           : 'nothing in the index calls it, and it calls nothing the resolver could see';
-    return `${who}: ${what} (structural index — dynamic or indirect calls may be missing)`;
+    return `${lead(what)} (structural index — dynamic or indirect calls may be missing)`;
   }
   if (!TYPE_LIKE_KINDS.has(sym.kind)) {
     return `${who} is not a type — inheritance diagrams cover classes, interfaces, structs, and traits; its call graph may be what you want`;
@@ -230,5 +289,5 @@ export function emptyGraphNote(
       : direction === 'in'
         ? 'no subtypes in the index'
         : 'no supertypes or subtypes in the index — it stands alone';
-  return `${who}: ${what} (cross-file inheritance resolves heuristically — a missed link is possible)`;
+  return `${lead(what)} (cross-file inheritance resolves heuristically — a missed link is possible)`;
 }

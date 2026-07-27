@@ -2,7 +2,13 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { formatSymbolLine, readSnippet, renderOutlineBudgeted } from '../src/tools/format.js';
+import {
+  formatSymbolLine,
+  hoistTag,
+  hoistedNote,
+  readSnippet,
+  renderOutlineBudgeted,
+} from '../src/tools/format.js';
 import { estimateTokens } from '../src/tools/tokens.js';
 import type { SymbolRow } from '../src/types.js';
 
@@ -103,6 +109,37 @@ describe('formatSymbolLine', () => {
     expect(line).toContain(`#${s.id}`);
     expect(line).toContain('*'); // private, compactly
     expect(estimateTokens(line)).toBeLessThan(estimateTokens(formatSymbolLine(s)));
+  });
+});
+
+describe('hoistTag', () => {
+  const rows = (tags: string[]): string[] => tags;
+
+  it('hoists a tag most rows share, and annotates only the rest', () => {
+    const tags = rows([...Array(9).fill('index 0.90'), 'index 0.35']);
+    const { dominant, uniform, tagFor } = hoistTag(tags, (t) => t);
+    expect(dominant).toBe('index 0.90');
+    expect(uniform).toBe(false);
+    expect(tagFor('index 0.90')).toBe(''); // paid for in the header
+    expect(tagFor('index 0.35')).toBe('index 0.35'); // the outlier stands out
+  });
+
+  it('says so plainly when every row agrees', () => {
+    const { dominant, uniform } = hoistTag(rows(Array(6).fill('lsp 1.00')), (t) => t);
+    expect(hoistedNote('edges', dominant!, uniform)).toBe('edges: all lsp 1.00');
+  });
+
+  it('leaves short lists alone — a header would cost more than it saves', () => {
+    const { dominant, tagFor } = hoistTag(rows(Array(4).fill('index 0.90')), (t) => t);
+    expect(dominant).toBeNull();
+    expect(tagFor('index 0.90')).toBe('index 0.90');
+  });
+
+  it('leaves genuinely mixed lists alone', () => {
+    // 50/50 split: a header promising "unless a row says otherwise" above rows
+    // that mostly do say otherwise is worse than no header
+    const tags = rows([...Array(5).fill('index 0.90'), ...Array(5).fill('index 0.40')]);
+    expect(hoistTag(tags, (t) => t).dominant).toBeNull();
   });
 });
 

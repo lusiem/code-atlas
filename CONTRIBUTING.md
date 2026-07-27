@@ -19,6 +19,14 @@ win/mac/linux; no toolchain required.
   boundary (`src/lsp/overlay.ts`).
 - **Provenance honesty:** every cross-file answer is tagged with where it came from
   (`lsp` vs `index`) and a confidence. Never present a heuristic result as exact.
+  Provenance is a property of the answer; a *constant* is a property of the header.
+  When most rows share one `(provenance, confidence)` pair, state it once and annotate
+  only the rows that differ — `hoistTag`/`hoistedNote` in `src/tools/format.ts` apply
+  the thresholds. Repeating an identical tag on every row cost 39% of a
+  `find_references` response and hid the rows that actually differed. The hoisted line
+  must go in the paginator's `sticky` block, never the body: sticky repeats on every
+  page, so a reader who only sees page 3 still gets the provenance. Hoisting into the
+  body turns a token saving into silent degradation.
 - **Token economy:** tools return `path:line` text, paginated, no unrequested source dumps.
 - **Graceful degradation:** a missing runtime/server/model must never break structural
   answers, and the degradation must be visible in `index_status`. Nothing slow may run on

@@ -1,95 +1,95 @@
-function registerPackTool  (src/tools/pack.ts:34-150) #1428
+function registerPackTool  (src/tools/pack.ts:39-157) #1435
 lang: typescript   exported: true
 signature: function registerPackTool(server: McpServer, ctx: AppContext): void
 
 --- source ---
-34│ export function registerPackTool(server: McpServer, ctx: AppContext): void {
-35│   server.registerTool(
-36│     'context_pack',
-37│     {
-38│       title: 'Context pack',
-39│       description:
-40│         'One-call, token-budgeted briefing on a symbol: definition source, surrounding file outline, ' +
-41│         'type context, top callers/callees, route (if a handler), and related tests — instead of ' +
-42│         'stitching six separate lookups. Sections that exceed the budget are named so you can ask for ' +
-43│         'them specifically. Optional task string pulls in possibly relevant symbols.',
-44│       inputSchema: {
-45│         ...symbolArgs,
-46│         task: z.string().optional()
-47│           .describe('what you are about to do, in plain language — biases which sections matter'),
-48│         max_tokens: z.number().int().min(500).max(20000).default(4000)
-49│           .describe('soft cap on response size in estimated tokens'),
-50│       },
-51│     },
-52│     async (args) => {
-53│       const found = findSymbol(ctx, args);
-54│       if (!found.ok) return text(found.message);
-55│       const sym = found.sym;
-56│ 
-57│       // header: always included, whatever the budget
-58│       const header: string[] = [
-59│         `${sym.kind} ${sym.qualifiedName}  (${sym.path}:${sym.startLine}-${sym.endLine}) #${sym.id}`,
-60│         `lang: ${sym.lang}   exported: ${sym.isExported}`,
-61│       ];
-62│       if (sym.signature) header.push(`signature: ${sym.signature}`);
-63│       if (sym.parentSymbolId !== null) {
-64│         const parent = ctx.store.getSymbolById(sym.parentSymbolId);
-65│         if (parent) header.push(`container: ${parent.kind} ${parent.qualifiedName} #${parent.id}`);
-66│       }
-67│       if (sym.docComment) header.push('', ...sym.docComment.split('\n').slice(0, 6));
-68│ 
-69│       const sections: Section[] = [];
-70│       const add = (s: Section | null): void => {
-71│         if (s && s.lines.length > 0) sections.push(s);
-72│       };
+39│ export function registerPackTool(server: McpServer, ctx: AppContext): void {
+40│   server.registerTool(
+41│     'context_pack',
+42│     {
+43│       title: 'Context pack',
+44│       description:
+45│         'One-call, token-budgeted briefing on a symbol: definition source, surrounding file outline, ' +
+46│         'type context, top callers/callees, route (if a handler), and related tests — instead of ' +
+47│         'stitching six separate lookups. Sections that exceed the budget are named so you can ask for ' +
+48│         'them specifically. Optional task string pulls in possibly relevant symbols.',
+49│       inputSchema: {
+50│         ...symbolArgs,
+51│         task: z.string().optional()
+52│           .describe('what you are about to do, in plain language — biases which sections matter'),
+53│         max_tokens: z.number().int().min(500).max(20000).default(4000)
+54│           .describe('soft cap on response size in estimated tokens'),
+55│       },
+56│     },
+57│     async (args) => {
+58│       const found = findSymbol(ctx, args);
+59│       if (!found.ok) return text(found.message);
+60│       const sym = found.sym;
+61│ 
+62│       // header: always included, whatever the budget
+63│       const header: string[] = [
+64│         `${sym.kind} ${sym.qualifiedName}  (${sym.path}:${sym.startLine}-${sym.endLine}) #${sym.id}`,
+65│         `lang: ${sym.lang}   exported: ${sym.isExported}`,
+66│       ];
+67│       if (sym.signature) header.push(`signature: ${sym.signature}`);
+68│       if (sym.parentSymbolId !== null) {
+69│         const parent = ctx.store.getSymbolById(sym.parentSymbolId);
+70│         if (parent) header.push(`container: ${parent.kind} ${parent.qualifiedName} #${parent.id}`);
+71│       }
+72│       if (sym.docComment) header.push('', ...sym.docComment.split('\n').slice(0, 6));
 73│ 
-74│       try {
-75│         add({ name: 'source', lines: [readSnippet(ctx.config.root, sym.path, sym.startLine, sym.endLine, 60)] });
-76│       } catch {
-77│         // file unreadable — the header still locates it
-78│       }
-79│ 
-80│       const fileSymbols = ctx.store
-81│         .symbolsForFile(sym.fileId)
-82│         .filter((s) => s.parentSymbolId === null && s.id !== sym.id);
-83│       if (fileSymbols.length > 0) {
-84│         const lines = renderOutline(fileSymbols).slice(0, OUTLINE_CAP);
-85│         if (fileSymbols.length > OUTLINE_CAP) lines.push(`(+${fileSymbols.length - OUTLINE_CAP} more — get_file_outline)`);
-86│         add({ name: `rest of ${sym.path}`, lines });
-87│       }
-88│ 
-89│       const typeLines: string[] = [];
-90│       for (const e of ctx.store.edgesFor(sym.id, 'out', TYPE_KINDS).slice(0, 5)) {
-91│         typeLines.push(`${e.edgeKind} ${edgeLine(e)}`);
+74│       const sections: Section[] = [];
+75│       const add = (s: Section | null): void => {
+76│         if (s && s.lines.length > 0) sections.push(s);
+77│       };
+78│ 
+79│       try {
+80│         add({ name: 'source', lines: [readSnippet(ctx.config.root, sym.path, sym.startLine, sym.endLine, 60)] });
+81│       } catch {
+82│         // file unreadable — the header still locates it
+83│       }
+84│ 
+85│       const fileSymbols = ctx.store
+86│         .symbolsForFile(sym.fileId)
+87│         .filter((s) => s.parentSymbolId === null && s.id !== sym.id);
+88│       if (fileSymbols.length > 0) {
+89│         const lines = renderOutline(fileSymbols).slice(0, OUTLINE_CAP);
+90│         if (fileSymbols.length > OUTLINE_CAP) lines.push(`(+${fileSymbols.length - OUTLINE_CAP} more — get_file_outline)`);
+91│         add({ name: `rest of ${sym.path}`, lines });
 92│       }
-93│       for (const e of ctx.store.edgesFor(sym.id, 'in', TYPE_KINDS).slice(0, 5)) {
-… (57 more lines through src/tools/pack.ts:150)
+93│ 
+94│       // type context is a short mixed list, so each row keeps its own tag
+95│       const typeLines: string[] = [];
+96│       const typeTag = (e: EdgeRow): string => `${e.provenance} ${e.confidence.toFixed(2)}`;
+97│       for (const e of ctx.store.edgesFor(sym.id, 'out', TYPE_KINDS).slice(0, 5)) {
+98│         typeLines.push(`${e.edgeKind} ${edgeLine(e, typeTag(e))}`);
+… (59 more lines through src/tools/pack.ts:157)
 
 --- rest of src/tools/pack.ts ---
-13: interface Section [private] #1420
-18: variable EDGE_TOP = 8 [private] #1423
-19: variable OUTLINE_CAP = 30 [private] #1424
-20: variable TEST_TOP = 5 [private] #1425
-22: function edgeLine(e: EdgeRow): string [private] #1426
-26: function edgeSection(ctx: AppContext, sym: SymbolRow, direction: 'in' | 'out', name: string): Section | null [private] #1427
+13: interface Section [private] #1427
+18: variable EDGE_TOP = 8 [private] #1430
+19: variable OUTLINE_CAP = 30 [private] #1431
+20: variable TEST_TOP = 5 [private] #1432
+22: function edgeLine(e: EdgeRow, tag: string): string [private] #1433
+26: function edgeSection(ctx: AppContext, sym: SymbolRow, direction: 'in' | 'out', name: string): Section | null [private] #1434
 
 --- callers ---
-function registerTools (src/tools/register.ts:42) #1438 [index 0.90]
+function registerTools (src/tools/register.ts:43) #1446 [index 0.90]
 
---- callees ---
-function estimateTokens (src/tools/tokens.ts:27) #1476 [index 0.90]
-function findSymbol (src/tools/graph.ts:26) #1374 [index 0.90]
-function formatSymbolLine (src/tools/format.ts:49) #1351 [index 0.90]
-function lspHoverIfRunning (src/lsp/overlay.ts:101) #1031 [index 0.90]
-function readSnippet (src/tools/format.ts:155) #1357 [index 0.90]
-function renderOutline (src/tools/format.ts:88) #1353 [index 0.90]
-function semanticSearch (src/embeddings/search.ts:27) #509 [index 0.90]
-function testsForSymbol (src/analysis/tests-for.ts:34) #190 [index 0.90]
-(+9 more — call_hierarchy for the full tree)
+--- callees (index 0.90) ---
+function estimateTokens (src/tools/tokens.ts:81) #1496
+function findSymbol (src/tools/graph.ts:34) #1380
+function formatSymbolLine (src/tools/format.ts:49) #1352
+function lspHoverIfRunning (src/lsp/overlay.ts:101) #1031
+function readSnippet (src/tools/format.ts:155) #1358
+function renderOutline (src/tools/format.ts:88) #1354
+function semanticSearch (src/embeddings/search.ts:27) #509
+function testsForSymbol (src/analysis/tests-for.ts:34) #190
+(+10 more — call_hierarchy for the full tree)
 
 --- related tests ---
-TEST function startFakeTcpLsp — function startFakeTcpLsp(canned: Json = {}, port = 0): Promise<FakeTcpLsp>  (test/helpers/fake-tcp-lsp.ts:18) #1720 — via calls→createServer [index 0.60]
-TEST function connect — async function connect(root: string): Promise<{ client: Client; store: Store }> [private]  (test/pack.test.ts:15) #1772 — via calls→createServer [index 0.90]
-TEST function freePort — async function freePort(): Promise<number> [private]  (test/lsp-tcp.test.ts:46) #1756 — via calls→startFakeTcpLsp [index 0.90]
+TEST function startFakeTcpLsp — function startFakeTcpLsp(canned: Json = {}, port = 0): Promise<FakeTcpLsp>  (test/helpers/fake-tcp-lsp.ts:18) #1743 — via calls→createServer [index 0.60]
+TEST function connect — async function connect(root: string): Promise<{ client: Client; store: Store }> [private]  (test/pack.test.ts:15) #1795 — via calls→createServer [index 0.90]
+TEST function freePort — async function freePort(): Promise<number> [private]  (test/lsp-tcp.test.ts:46) #1779 — via calls→startFakeTcpLsp [index 0.90]
 TEST test/engines.test.ts (import chain)
 TEST test/frameworks.test.ts (import chain)

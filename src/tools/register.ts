@@ -6,7 +6,8 @@ import { compileQuery, parse } from '../parsing/loader.js';
 import { semanticSearch } from '../embeddings/search.js';
 import { lspHoverFor } from '../lsp/overlay.js';
 import {
-  formatSymbolLine, normalizeRel, paginationFooter, readSnippet, renderOutlineBudgeted, text,
+  formatSymbolLine, hoistTag, normalizeRel, paginationFooter, readSnippet,
+  renderOutlineBudgeted, text,
 } from './format.js';
 import {
   cursorArg, estimateTokens, fitLines, maxTokensArg, pageFor, paginateText,
@@ -256,16 +257,26 @@ export function registerTools(server: McpServer, ctx: AppContext): void {
       if (result.hits.length === 0) {
         return text(`no matches for "${args.query}"${result.note ? `\n(${result.note})` : ''}`);
       }
+      // `sources` describes the index state, not the row, so it is the same for
+      // every hit in a response — state it once and keep the per-row score
+      const { dominant, uniform, tagFor } = hoistTag(result.hits, (h) => h.sources);
       const fitted = fitLines(
         (v) =>
           result.hits.map((h) => {
             const cos = h.cosine !== null ? ` cos=${h.cosine.toFixed(2)}` : '';
-            return `[${h.sources}${cos}] ${formatSymbolLine(h.symbol, { verbosity: v })}`;
+            const src = tagFor(h);
+            // hoisted: the score alone. Otherwise the original `[sources cos=…]`.
+            const prefix = src ? `[${src}${cos}] ` : cos ? `${cos.trim()} ` : '';
+            return `${prefix}${formatSymbolLine(h.symbol, { verbosity: v })}`;
           }),
         args.max_tokens,
       );
       // the coverage hedge is sticky: it is the provenance of every line below it
-      const sticky = [result.note ? `(${result.note})` : '', fitted.note ?? ''].filter(Boolean);
+      const sticky = [
+        dominant ? `ranking: ${uniform ? dominant : `${dominant} unless a row says otherwise`}` : '',
+        result.note ? `(${result.note})` : '',
+        fitted.note ?? '',
+      ].filter(Boolean);
       return text(
         paginateText(fitted.lines, {
           tool: 'semantic_search',

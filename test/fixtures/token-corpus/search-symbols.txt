@@ -1,21 +1,21 @@
-function renderOutlineBudgeted.renderAt — renderAt = (limit: number): { lines: string[]; collapsed: number } => {…  (src/tools/format.ts:120) #1355
-function render — render = (v: 'full' | 'terse'): string[] =>… [private]  (test/tokens.test.ts:174) #1810
-function renderTree — function renderTree( nodes: Map<string, DirNode>, depth: number, totalDirs: number, limit: number, ): string[] [private]  (src/tools/repomap.ts:170) #1471
-function renderImports — function renderImports( ctx: AppContext, pathPrefix: string | null, granularity: 'auto' | 'file' | 'dir', maxNodes: number, maxTokens: number, ): ReturnType<typeof text> [private]  (src/tools/diagram.ts:159) #1342
-function renderSymbolGraph — function renderSymbolGraph( orientation: 'LR' | 'BT', rootId: number, labels: Map<number, NodeLabel>, edges: CollectedEdge[], labelEdgeKinds: boolean, ): string[] [private]  (src/tools/diagram.ts:135) #1341
-function renderImportsByDir — function renderImportsByDir( pairs: Array<{ src: string; dst: string }>, scope: string, maxNodes: number, maxTokens: number, ): ReturnType<typeof text> [private]  (src/tools/diagram.ts:219) #1343
-function registerTools.render — render = (verbosity: 'full' | 'terse'): string[] => {…  (src/tools/register.ts:464) #1439
-method BlockNode.render — def render(self):  (test/fixtures/py-sample/pkg/nodes.py:6) #1643
-function renderHierarchy — function renderHierarchy( ctx: AppContext, rootId: number, direction: 'out' | 'in', kinds: EdgeKind[], maxDepth: number, perNodeLimit: number, ): string[] [private]  (src/tools/graph.ts:108) #1381
-function renderHierarchy.walk — walk = (id: number, depth: number): void => {… [private]  (src/tools/graph.ts:118) #1382
-function renderOutline — function renderOutline(symbols: SymbolRow[], includeDocs = false): string[]  (src/tools/format.ts:88) #1353
-function renderOutlineBudgeted — function renderOutlineBudgeted( symbols: SymbolRow[], maxTokens: number, opts?: { includeDocs?: boolean; maxDepth?: number }, ): { lines: string[]; depthShown: number; collapsed: number }  (src/tools/format.ts:109) #1354
+function renderOutlineBudgeted.renderAt — renderAt = (limit: number): { lines: string[]; collapsed: number } => {…  (src/tools/format.ts:120) #1356
+function render — render = (v: 'full' | 'terse'): string[] =>… [private]  (test/tokens.test.ts:202) #1833
+function renderTree — function renderTree( nodes: Map<string, DirNode>, depth: number, totalDirs: number, limit: number, ): string[] [private]  (src/tools/repomap.ts:170) #1479
+function renderImports — function renderImports( ctx: AppContext, pathPrefix: string | null, granularity: 'auto' | 'file' | 'dir', maxNodes: number, maxTokens: number, ): ReturnType<typeof text> [private]  (src/tools/diagram.ts:159) #1343
+function renderSymbolGraph — function renderSymbolGraph( orientation: 'LR' | 'BT', rootId: number, labels: Map<number, NodeLabel>, edges: CollectedEdge[], labelEdgeKinds: boolean, ): string[] [private]  (src/tools/diagram.ts:135) #1342
+function renderImportsByDir — function renderImportsByDir( pairs: Array<{ src: string; dst: string }>, scope: string, maxNodes: number, maxTokens: number, ): ReturnType<typeof text> [private]  (src/tools/diagram.ts:219) #1344
+function registerTools.render — render = (verbosity: 'full' | 'terse'): string[] => {…  (src/tools/register.ts:475) #1447
+method BlockNode.render — def render(self):  (test/fixtures/py-sample/pkg/nodes.py:6) #1665
+function renderHierarchy — function renderHierarchy( ctx: AppContext, rootId: number, direction: 'out' | 'in', kinds: EdgeKind[], maxDepth: number, perNodeLimit: number, ): { lines: string[]; provenance: string | null } [private]  (src/tools/graph.ts:117) #1387
+function renderHierarchy.walk — walk = (id: number, depth: number): void => {… [private]  (src/tools/graph.ts:129) #1388
+function renderOutline — function renderOutline(symbols: SymbolRow[], includeDocs = false): string[]  (src/tools/format.ts:88) #1354
+function renderOutlineBudgeted — function renderOutlineBudgeted( symbols: SymbolRow[], maxTokens: number, opts?: { includeDocs?: boolean; maxDepth?: number }, ): { lines: string[]; depthShown: number; collapsed: number }  (src/tools/format.ts:109) #1355
 property CommitRecord.sha — sha: string  (src/git/churn.ts:17) #754
-method BlockNode.super — def super(self):  (test/fixtures/py-sample/pkg/nodes.py:2) #1642
+method BlockNode.super — def super(self):  (test/fixtures/py-sample/pkg/nodes.py:2) #1664
 property UassetName.number — number: number  (src/engines/unreal-uasset.ts:51) #581
-function cursorOf — function cursorOf(page: string): string | null [private]  (test/tokens.test.ts:11) #1808
-function arrow — function arrow(confidence: number, label?: string): string [private]  (src/tools/diagram.ts:64) #1331
+function cursorOf — function cursorOf(page: string): string | null [private]  (test/tokens.test.ts:5) #1831
+function arrow — function arrow(confidence: number, label?: string): string [private]  (src/tools/diagram.ts:64) #1332
 function lspCallHierarchy — async function lspCallHierarchy( ctx: AppContext, sym: SymbolRow, direction: 'in' | 'out', depth: number, perNode: number, ): Promise<string[] | null>  (src/lsp/overlay.ts:116) #1032
 method Store.symbolsForDirectory — symbolsForDirectory( prefix: string, opts: { recursive: boolean; exportedOnly: boolean; limit: number }, ): SymbolRow[]  (src/db/store.ts:445) #272
-function formatSymbolLine — function formatSymbolLine( sym: SymbolRow, opts?: { includeDoc?: boolean; verbosity?: Verbosity }, ): string  (src/tools/format.ts:49) #1351
+function formatSymbolLine — function formatSymbolLine( sym: SymbolRow, opts?: { includeDoc?: boolean; verbosity?: Verbosity }, ): string  (src/tools/format.ts:49) #1352
 (showing 1–20; pass offset=20 for more)
