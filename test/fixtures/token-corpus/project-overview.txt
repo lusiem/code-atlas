@@ -1,10 +1,10 @@
 workspace: D:\dev\mcptools\code-atlas
 index: ready
-totals: 147 files, 1799 symbols, 752 imports, 40721 occurrences, 1088 graph edges
+totals: 154 files, 1866 symbols, 815 imports, 43458 occurrences, 1140 graph edges
 
 languages:
-  typescript: 126 files, 1683 symbols
-  javascript: 13 files, 85 symbols
+  typescript: 132 files, 1740 symbols
+  javascript: 14 files, 95 symbols
   python: 3 files, 14 symbols
   gdscript: 2 files, 8 symbols
   c_sharp: 2 files, 5 symbols
@@ -15,9 +15,9 @@ engine assets:
   unity: 2 meta, 1 prefab, 1 unity_scene
   unreal: 1 buildcs, 1 uproject
 
-layout: src/ 90 · test/ 44 · scripts/ 11 · (root)/ 2
+layout: src/ 92 · test/ 48 · scripts/ 12 · (root)/ 2
 entry points: dist/index.js, test/fixtures/godot-sample/project.godot, test/fixtures/unreal-sample/Game.uproject
-external packages: 17 — vitest, web-tree-sitter, @modelcontextprotocol/sdk, zod, better-sqlite3
+external packages: 17 — vitest, @modelcontextprotocol/sdk, web-tree-sitter, zod, better-sqlite3
 
 extractors active: typescript, tsx, javascript, python, c, cpp, kotlin, rust, go, java, c_sharp, gdscript, php, ruby, lua, solidity, zig, nix, swift, scala, dart, terraform, pascal, vue, svelte
 next: repo_map for the annotated architecture map (path_prefix + depth to zoom)

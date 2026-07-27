@@ -1,4 +1,4 @@
-function registerPackTool  (src/tools/pack.ts:34-150) #1374
+function registerPackTool  (src/tools/pack.ts:34-150) #1428
 lang: typescript   exported: true
 signature: function registerPackTool(server: McpServer, ctx: AppContext): void
 
@@ -66,30 +66,30 @@ signature: function registerPackTool(server: McpServer, ctx: AppContext): void
 … (57 more lines through src/tools/pack.ts:150)
 
 --- rest of src/tools/pack.ts ---
-13: interface Section [private] #1366
-18: variable EDGE_TOP = 8 [private] #1369
-19: variable OUTLINE_CAP = 30 [private] #1370
-20: variable TEST_TOP = 5 [private] #1371
-22: function edgeLine(e: EdgeRow): string [private] #1372
-26: function edgeSection(ctx: AppContext, sym: SymbolRow, direction: 'in' | 'out', name: string): Section | null [private] #1373
+13: interface Section [private] #1420
+18: variable EDGE_TOP = 8 [private] #1423
+19: variable OUTLINE_CAP = 30 [private] #1424
+20: variable TEST_TOP = 5 [private] #1425
+22: function edgeLine(e: EdgeRow): string [private] #1426
+26: function edgeSection(ctx: AppContext, sym: SymbolRow, direction: 'in' | 'out', name: string): Section | null [private] #1427
 
 --- callers ---
-function registerTools (src/tools/register.ts:41) #1384 [index 0.90]
+function registerTools (src/tools/register.ts:42) #1438 [index 0.90]
 
 --- callees ---
-function estimateTokens (src/tools/tokens.ts:27) #1422 [index 0.90]
-function findSymbol (src/tools/graph.ts:26) #1326 [index 0.90]
-function formatSymbolLine (src/tools/format.ts:49) #1303 [index 0.90]
-function lspHoverIfRunning (src/lsp/overlay.ts:101) #983 [index 0.90]
-function readSnippet (src/tools/format.ts:155) #1309 [index 0.90]
-function renderOutline (src/tools/format.ts:88) #1305 [index 0.90]
-function semanticSearch (src/embeddings/search.ts:27) #489 [index 0.90]
-function testsForSymbol (src/analysis/tests-for.ts:34) #180 [index 0.90]
+function estimateTokens (src/tools/tokens.ts:27) #1476 [index 0.90]
+function findSymbol (src/tools/graph.ts:26) #1374 [index 0.90]
+function formatSymbolLine (src/tools/format.ts:49) #1351 [index 0.90]
+function lspHoverIfRunning (src/lsp/overlay.ts:101) #1031 [index 0.90]
+function readSnippet (src/tools/format.ts:155) #1357 [index 0.90]
+function renderOutline (src/tools/format.ts:88) #1353 [index 0.90]
+function semanticSearch (src/embeddings/search.ts:27) #509 [index 0.90]
+function testsForSymbol (src/analysis/tests-for.ts:34) #190 [index 0.90]
 (+9 more — call_hierarchy for the full tree)
 
 --- related tests ---
-TEST function startFakeTcpLsp — function startFakeTcpLsp(canned: Json = {}, port = 0): Promise<FakeTcpLsp>  (test/helpers/fake-tcp-lsp.ts:18) #1664 — via calls→createServer [index 0.60]
-TEST function connect — async function connect(root: string): Promise<{ client: Client; store: Store }> [private]  (test/pack.test.ts:15) #1710 — via calls→createServer [index 0.90]
-TEST function freePort — async function freePort(): Promise<number> [private]  (test/lsp-tcp.test.ts:46) #1694 — via calls→startFakeTcpLsp [index 0.90]
+TEST function startFakeTcpLsp — function startFakeTcpLsp(canned: Json = {}, port = 0): Promise<FakeTcpLsp>  (test/helpers/fake-tcp-lsp.ts:18) #1720 — via calls→createServer [index 0.60]
+TEST function connect — async function connect(root: string): Promise<{ client: Client; store: Store }> [private]  (test/pack.test.ts:15) #1772 — via calls→createServer [index 0.90]
+TEST function freePort — async function freePort(): Promise<number> [private]  (test/lsp-tcp.test.ts:46) #1756 — via calls→startFakeTcpLsp [index 0.90]
 TEST test/engines.test.ts (import chain)
 TEST test/frameworks.test.ts (import chain)

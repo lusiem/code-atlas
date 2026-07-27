@@ -1,5 +1,6 @@
 state: ready
-files: 147/147 processed, 147 (re)indexed, 0 removed
-last sweep: started 2026-07-25T07:33:38.299Z, took 956 ms
-last resolution (full, 147 files): 446/752 imports, 16700/40721 occurrences considered, 1727 edges written
+files: 154/154 processed, 154 (re)indexed, 0 removed
+last sweep: started 2026-07-27T10:56:16.520Z, took 940 ms
+last resolution (full, 154 files): 477/815 imports, 17724/43458 occurrences considered, 1810 edges written
 watcher: off (refresh via reindex or restart)
+history: empty — not a git repository, or the background import has not run yet
