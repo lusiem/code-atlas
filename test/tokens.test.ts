@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  clampText,
-  clampToBudget,
-  estimateTokens,
-  fitLines,
-  paginateText,
-} from '../src/tools/tokens.js';
+import { clampToBudget, estimateTokens, fitLines, paginateText } from '../src/tools/tokens.js';
 
 /** Pull the cursor back out of a rendered page, the way a caller would. */
 function cursorOf(page: string): string | null {
@@ -30,13 +24,31 @@ describe('estimateTokens', () => {
     expect(estimateTokens('')).toBe(0);
   });
 
-  it('charges an identifier run about one token per 5 characters', () => {
-    expect(estimateTokens('a'.repeat(25))).toBe(Math.ceil(5 * 1.12));
+  it('splits identifier runs into sub-words, the way a tokenizer does', () => {
+    // same length, but camelCase gives a tokenizer two ordinary words to merge
+    // while an unbroken run of that length has to be spelled out
+    expect(estimateTokens('resolveOccurrence')).toBeLessThan(estimateTokens('abcdefghijklmnopq'));
   });
 
-  it('ignores horizontal whitespace', () => {
-    expect(estimateTokens('a        b')).toBe(estimateTokens('a b'));
-    expect(estimateTokens('a \t  b')).toBe(estimateTokens('a b'));
+  it('does not mistake a repeated-character run for dense content', () => {
+    // a `// ------` divider is low entropy; charging it per character made a
+    // banner comment cost more than the code beneath it
+    expect(estimateTokens('-'.repeat(80))).toBeLessThan(estimateTokens('-x'.repeat(40)));
+  });
+
+  it('charges a high-entropy run far more than a word of the same length', () => {
+    // the shape that used to break the promise: base64/hashes tokenize at ~1 per
+    // 2-3 chars, so a flat chars/N rate under-counted them several-fold
+    const word = 'internationalization'; // 20 chars, ordinary
+    const blob = 'K7fQ2xR9pLm4Vz1Nw8Yb'; // 20 chars, no structure
+    expect(estimateTokens(blob)).toBeGreaterThan(estimateTokens(word));
+  });
+
+  it('charges runs of horizontal whitespace, but not a single space', () => {
+    // column padding is invisible to a naive estimator and very visible to a
+    // tokenizer — pretending it is free let padded output exceed max_tokens
+    expect(estimateTokens('a          b')).toBeGreaterThan(estimateTokens('a b'));
+    expect(estimateTokens('a  b')).toBeGreaterThan(estimateTokens('a b'));
   });
 
   it('counts newlines — they are tokens, not collapsible whitespace', () => {
@@ -74,20 +86,6 @@ describe('clampToBudget', () => {
     const { text, omittedLines } = clampToBudget([huge, 'second'], 10);
     expect(text).toBe(huge);
     expect(omittedLines).toBe(1);
-  });
-});
-
-describe('clampText', () => {
-  it('returns the input unchanged when under budget', () => {
-    expect(clampText('short answer', 1000)).toBe('short answer');
-  });
-
-  it('appends the truncation footer when cut', () => {
-    const body = Array.from({ length: 200 }, (_, i) => `row ${i} …………………………`).join('\n');
-    const out = clampText(body, 200);
-    expect(out).toContain('… truncated at ~200 tokens');
-    expect(out).toContain('raise max_tokens');
-    expect(estimateTokens(out)).toBeLessThan(300); // footer overhead stays small
   });
 });
 
@@ -129,6 +127,36 @@ describe('paginateText', () => {
     expect(second).toContain(sticky[0]!);
     expect(second).toContain('(continued — lines');
     expect(estimateTokens(second)).toBeLessThanOrEqual(400);
+  });
+
+  it('never exceeds max_tokens, whatever it ends up appending', () => {
+    // The budget is a promise about the *whole* response, not about its body.
+    // Sticky lines, cursor notes, the continuation line and the footer are all
+    // things the paginator adds after the caller has stopped counting, so each
+    // combination gets checked rather than assumed.
+    const sticky = ['definition: function foo (src/a.ts:1) #1', 'lang: typescript'];
+    const tailNote = '(showing 1–50; pass offset=50 for more)';
+    for (const maxTokens of [200, 400, 1000, 5000]) {
+      for (const extra of [{}, { sticky }, { tailNote }, { sticky, tailNote }]) {
+        const first = paginateText(body, { ...opts, maxTokens, ...extra });
+        expect(estimateTokens(first)).toBeLessThanOrEqual(maxTokens);
+        const cursor = cursorOf(first);
+        if (cursor) {
+          // a continuation page carries the widest head: sticky + continued line
+          const next = paginateText(body, { ...opts, maxTokens, ...extra, cursor });
+          expect(estimateTokens(next)).toBeLessThanOrEqual(maxTokens);
+        }
+      }
+    }
+  });
+
+  it('spends the budget it reserves — a short body keeps its tail note', () => {
+    // the old fixed 60-token reserve was charged even when nothing was truncated,
+    // which cost every non-truncating response a fifth of a 300-token budget
+    const short = ['row one', 'row two', 'row three'];
+    const out = paginateText(short, { tool: 't', maxTokens: 300, tailNote: '(that is all)' });
+    expect(bodyOf(out)).toEqual([...short, '(that is all)']);
+    expect(out).not.toContain('cursor=');
   });
 
   it('appends the tail note only on the final page', () => {

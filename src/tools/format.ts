@@ -142,7 +142,7 @@ export function renderOutlineBudgeted(
 
   for (let d = ceiling; d >= 0; d--) {
     const { lines, collapsed } = renderAt(d);
-    if (estimateTokens(lines.join('\n')) + lines.length <= maxTokens || d === 0) {
+    if (estimateTokens(lines.join('\n')) + 1 <= maxTokens || d === 0) {
       return { lines, depthShown: d, collapsed };
     }
   }
