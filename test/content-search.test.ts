@@ -154,6 +154,37 @@ describe('search_content', () => {
   });
 });
 
+describe('content search feeds back into the structural tools', () => {
+  it('hedges a dead-code candidate that a config file names', async () => {
+    // attempt() has no reference the graph can see, but package.json names it —
+    // exactly the string-keyed case find_dead_code could previously only warn
+    // about in the abstract
+    writeFileSync(join(root, 'src', 'hooks.ts'), 'function onStartupHook(): void {}\n');
+    writeFileSync(
+      join(root, 'package.json'),
+      '{\n  "name": "fixture",\n  "scripts": {\n    "build": "tsc"\n  },\n  "hook": "onStartupHook"\n}\n',
+    );
+    const config = loadConfig(root);
+    config.embeddings.enabled = false;
+    config.lsp.enabled = false;
+    config.watch = false;
+    const s2 = new Store(':memory:');
+    const ix = new Indexer(config, s2);
+    await ix.run();
+    const server = createServer({ config, store: s2, indexer: ix });
+    const [ct, st] = InMemoryTransport.createLinkedPair();
+    const c2 = new Client({ name: 'compose', version: '0.0.0' });
+    await Promise.all([server.connect(st), c2.connect(ct)]);
+
+    const result = await c2.callTool({ name: 'find_dead_code', arguments: {} });
+    const out = (result.content as Array<{ text: string }>).map((x) => x.text).join('\n');
+    expect(out).toContain('onStartupHook');
+    expect(out).toMatch(/named in package\.json — config or manifest/);
+    await c2.close();
+    s2.close();
+  });
+});
+
 describe('doc files carry text without pretending to be code', () => {
   it('keeps them out of the language and symbol picture', async () => {
     const overview = await callText('project_overview');

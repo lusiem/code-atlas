@@ -2,7 +2,8 @@ imports of src/tools/graph.ts:
 src/tools/graph.ts:1  @modelcontextprotocol/sdk/server/mcp.js  ->  (external)  { McpServer }
 src/tools/graph.ts:2  zod  ->  (external)  { z }
 src/tools/graph.ts:3  ../context.js  ->  src/context.ts  { AppContext }
-src/tools/graph.ts:4  ../types.js  ->  src/types.ts  { EdgeKind, SymbolRow }
-src/tools/graph.ts:5  ../lsp/overlay.js  ->  src/lsp/overlay.ts  { lspCallHierarchy, lspReferences, relFromUri }
-src/tools/graph.ts:6  ./format.js  ->  src/tools/format.ts  { emptyGraphNote, formatSymbolLine, hoistTag, hoistedNote, normalizeRel, paginationFooter, text }
-src/tools/graph.ts:15  ./tokens.js  ->  src/tools/tokens.ts  { cursorArg, maxTokensArg, pageFor }
+src/tools/graph.ts:4  ../languages.js  ->  src/languages.ts  { asLanguageId }
+src/tools/graph.ts:5  ../types.js  ->  src/types.ts  { EdgeKind, SymbolRow }
+src/tools/graph.ts:6  ../lsp/overlay.js  ->  src/lsp/overlay.ts  { lspCallHierarchy, lspReferences, relFromUri }
+src/tools/graph.ts:7  ./format.js  ->  src/tools/format.ts  { emptyGraphNote, formatSymbolLine, hoistTag, hoistedNote, normalizeRel, paginationFooter, text }
+src/tools/graph.ts:16  ./tokens.js  ->  src/tools/tokens.ts  { cursorArg, maxTokensArg, pageFor }

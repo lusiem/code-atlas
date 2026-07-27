@@ -1,22 +1,22 @@
-src/db/store.ts (typescript, 190 symbols)
-depth limited to 0 to fit ~2500 tokens — 170 nested members collapsed; raise max_tokens or pass max_depth for them
-28: variable MAX_COMMIT_FILE_ROWS = 1000 [private] #241
-30: interface FileRecord #242  (+5 members)
-39: interface SymbolSearchOptions #248  (+6 members)
-48: variable SYMBOL_SELECT = `… [private] #255
-56: class Store #256  (+98 members)
-1650: interface ImportRow #355  (+7 members)
-1660: interface SymbolLite #363  (+11 members)
-1674: interface OccurrenceRow #375  (+6 members)
-1683: interface EdgeInsert #382  (+5 members)
-1691: interface ReferenceRow #388  (+8 members)
-1702: interface EdgeRow #397  (+9 members)
-1714: interface DependencyRow #407  (+4 members)
-1722: interface AssetRecord #412  (+5 members)
-1730: interface AssetRefInsert #418  (+3 members)
-1736: interface AssetRefRow #422  (+3 members)
-1742: function normalize(rows: SymbolRow[]): SymbolRow[] [private] #426
-1748: function toFtsQuery(query: string): string | null [private] #427
-1757: function escapeLike(s: string): string [private] #428
-1762: function safeNames(json: string): string[] [private] #429
-1772: function computeQualifiedNames(extraction: FileExtraction): string[] #430
+src/db/store.ts (typescript, 195 symbols)
+depth limited to 0 to fit ~2500 tokens — 175 nested members collapsed; raise max_tokens or pass max_depth for them
+29: variable MAX_COMMIT_FILE_ROWS = 1000 [private] #245
+31: interface FileRecord #246  (+5 members)
+40: interface SymbolSearchOptions #252  (+6 members)
+49: variable SYMBOL_SELECT = `… [private] #259
+57: class Store #260  (+103 members)
+1746: interface ImportRow #364  (+7 members)
+1756: interface SymbolLite #372  (+11 members)
+1770: interface OccurrenceRow #384  (+6 members)
+1779: interface EdgeInsert #391  (+5 members)
+1787: interface ReferenceRow #397  (+8 members)
+1798: interface EdgeRow #406  (+9 members)
+1810: interface DependencyRow #416  (+4 members)
+1818: interface AssetRecord #421  (+5 members)
+1826: interface AssetRefInsert #427  (+3 members)
+1832: interface AssetRefRow #431  (+3 members)
+1838: function normalize(rows: SymbolRow[]): SymbolRow[] [private] #435
+1844: function toFtsQuery(query: string): string | null [private] #436
+1853: function escapeLike(s: string): string [private] #437
+1858: function safeNames(json: string): string[] [private] #438
+1868: function computeQualifiedNames(extraction: FileExtraction): string[] #439

@@ -1,45 +1,50 @@
-unreferenced symbols: 6 candidate(s) — a review list, not a delete list
-method Store.listOccurrenceRows(): OccurrenceRow[]  (src/db/store.ts:534) #279
-method Store.commitMeta(shas: string[]): Map<string, { ts: number; author: string; subject: string }>  (src/db/store.ts:1268) #328
-method FeatureExtractor.dispose(): Promise<void>*  (src/embeddings/model.ts:79) #494
-    possibly dead — 9 same-name usage(s) elsewhere (dynamic dispatch?)
-async Watcher.settle(): Promise<void>  (src/indexer/watcher.ts:84) #931
-method LspClient.filesChanged(relPaths: string[]): void  (src/lsp/client.ts:249) #987
-    possibly dead — 2 same-name usage(s) elsewhere (dynamic dispatch?)
-function ancestorDirs(path: string): string[]  (src/tools/paths.ts:25) #1445
+unreferenced symbols: 7 candidate(s) — a review list, not a delete list
+method Store.listOccurrenceRows(): OccurrenceRow[]  (src/db/store.ts:625) #288
+    possibly dead — named in test/fixtures/token-corpus/dead-code.txt — config or manifest, invisible to the graph
+method Store.commitMeta(shas: string[]): Map<string, { ts: number; author: string; subject: string }>  (src/db/store.ts:1364) #337
+    possibly dead — named in test/fixtures/token-corpus/dead-code.txt — config or manifest, invisible to the graph
+function isNeverIndexed(path: string): boolean  (src/docs.ts:97) #446
+method FeatureExtractor.dispose(): Promise<void>*  (src/embeddings/model.ts:79) #510
+    possibly dead — 9 same-name usage(s) elsewhere (dynamic dispatch?); named in test/fixtures/token-corpus/dead-code.txt — config or manifest, invisible to the graph
+async Watcher.settle(): Promise<void>  (src/indexer/watcher.ts:85) #961
+    possibly dead — named in test/fixtures/token-corpus/dead-code.txt — config or manifest, invisible to the graph
+method LspClient.filesChanged(relPaths: string[]): void  (src/lsp/client.ts:249) #1019
+    possibly dead — 2 same-name usage(s) elsewhere (dynamic dispatch?); named in test/fixtures/token-corpus/dead-code.txt — config or manifest, invisible to the graph
+function ancestorDirs(path: string): string[]  (src/tools/paths.ts:25) #1515
+    possibly dead — named in test/fixtures/token-corpus/dead-code.txt — config or manifest, invisible to the graph
 test-only files (18 unreferenced helper(s)):
-  async function callText(name: string, args: Record<string, unknown> = {}): Promise<string>*  (test/engines.test.ts:170) #1619
-  async function callText(name: string, args: Record<string, unknown> = {}): Promise<string>*  (test/engines.test.ts:227) #1621
-  func add_score(points):  (test/fixtures/godot-sample/autoload/game_state.gd:5) #1650
-  class Player — class_name Player  (test/fixtures/godot-sample/player.gd:2) #1651
-  const HudScene = preload("res://player.tscn")  (test/fixtures/godot-sample/player.gd:9) #1654
-  class Repository:  (test/fixtures/py-sample/app.py:18) #1660
-  def Repository._private_helper(self):*  (test/fixtures/py-sample/app.py:30) #1664
-  class Child(BlockNode):  (test/fixtures/py-sample/pkg/child.py:4) #1665
-  def Child.rebuild(self):  (test/fixtures/py-sample/pkg/child.py:9) #1667
-  function report(x: number): number  (test/fixtures/ts-sample/src/calculator.ts:12) #1672
+  async function callText(name: string, args: Record<string, unknown> = {}): Promise<string>*  (test/engines.test.ts:170) #1695
+  async function callText(name: string, args: Record<string, unknown> = {}): Promise<string>*  (test/engines.test.ts:227) #1697
+  func add_score(points):  (test/fixtures/godot-sample/autoload/game_state.gd:5) #1726
+  class Player — class_name Player  (test/fixtures/godot-sample/player.gd:2) #1727
+  const HudScene = preload("res://player.tscn")  (test/fixtures/godot-sample/player.gd:9) #1730
+  class Repository:  (test/fixtures/py-sample/app.py:18) #1736
+  def Repository._private_helper(self):*  (test/fixtures/py-sample/app.py:30) #1740
+  class Child(BlockNode):  (test/fixtures/py-sample/pkg/child.py:4) #1741
+  def Child.rebuild(self):  (test/fixtures/py-sample/pkg/child.py:9) #1743
+  function report(x: number): number  (test/fixtures/ts-sample/src/calculator.ts:12) #1748
 unused exports (referenced only inside their own file): 24
-  function configurePragmas(db: Database): void  (src/db/schema.ts:116) #235
-  function runtimeDir(): string  (src/embeddings/model.ts:38) #481
-  function modelsDir(): string  (src/embeddings/model.ts:42) #482
-  function nodePath(node: SceneNode, all: SceneNode[]): string  (src/engines/godot.ts:105) #538
-  function extractMetaGuid(relPath: string, source: string): AssetRefInsert[]  (src/engines/unity.ts:23) #551
-  class Reader  (src/engines/unreal-uasset.ts:102) #616
-  function readSummary(r: Reader): UassetSummary | { reason: 'not-uasset' | 'cooked' }  (src/engines/unreal-uasset.ts:194) #632
-  function readNameTable(r: Reader, s: UassetSummary): string[]  (src/engines/unreal-uasset.ts:270) #633
-  function readImportTable(r: Reader, s: UassetSummary, names: string[]): UassetImport[]  (src/engines/unreal-uasset.ts:281) #634
-  function readExportTable(r: Reader, s: UassetSummary, names: string[]): UassetExport[]  (src/engines/unreal-uasset.ts:307) #635
-  function readAssetRegistryTags( r: Reader, s: UassetSummary, ): { assetClass: string | null; tags: Map<string, string> }  (src/engines/unreal-uasset.ts:342) #636
-  function readPropertyTag(r: Reader, pkg: UassetPackage, end: number): PropertyTag | null  (src/engines/unreal-uasset.ts:425) #646
-  function seekExportProps(r: Reader, pkg: UassetPackage, serialOffset: number): void  (src/engines/unreal-uasset.ts:491) #650
-  async function headSha(root: string): Promise<string | null>  (src/git/history.ts:24) #787
-  function findOnPath(names: string[]): string | null  (src/lsp/acquire.ts:20) #946
-  function findJava(): string | null  (src/lsp/acquire.ts:49) #948
-  function javaMajor(javaCmd: string): Promise<number | null>  (src/lsp/acquire.ts:58) #949
-  function findDotnet(): string | null  (src/lsp/acquire.ts:73) #950
-  function namePosition(ctx: AppContext, sym: SymbolRow): LspPosition | null  (src/lsp/overlay.ts:19) #1021
-  async function loadLanguage(id: LanguageId): Promise<Language>  (src/parsing/loader.ts:29) #1313
-  function kindPrefix(sym: Pick<SymbolRow, 'kind' | 'signature'>): string  (src/tools/format.ts:37) #1353
-  function spliceDecl( kind: string, qualifiedName: string, name: string, signature: string, ): string | null  (src/tools/format.ts:65) #1355
-  function buildDirTree( files: Array<{ id: number; path: string; lang: FileLang; isTest: boolean }>, sizes: Map<string, number>, symbolCounts: Map<number, number>, depth: number, ): { nodes: Map<string, DirNode>; fileToDir: Map<number, string> }  (src/tools/repomap.ts:63) #1479
-  function computeDirFan( pairs: Array<{ src: number; dst: number }>, fileToDir: Map<number, string>, nodes: Map<string, DirNode>, ): void  (src/tools/repomap.ts:105) #1480
+  function configurePragmas(db: Database): void  (src/db/schema.ts:121) #239
+  function runtimeDir(): string  (src/embeddings/model.ts:38) #497
+  function modelsDir(): string  (src/embeddings/model.ts:42) #498
+  function nodePath(node: SceneNode, all: SceneNode[]): string  (src/engines/godot.ts:105) #554
+  function extractMetaGuid(relPath: string, source: string): AssetRefInsert[]  (src/engines/unity.ts:23) #567
+  class Reader  (src/engines/unreal-uasset.ts:102) #632
+  function readSummary(r: Reader): UassetSummary | { reason: 'not-uasset' | 'cooked' }  (src/engines/unreal-uasset.ts:194) #648
+  function readNameTable(r: Reader, s: UassetSummary): string[]  (src/engines/unreal-uasset.ts:270) #649
+  function readImportTable(r: Reader, s: UassetSummary, names: string[]): UassetImport[]  (src/engines/unreal-uasset.ts:281) #650
+  function readExportTable(r: Reader, s: UassetSummary, names: string[]): UassetExport[]  (src/engines/unreal-uasset.ts:307) #651
+  function readAssetRegistryTags( r: Reader, s: UassetSummary, ): { assetClass: string | null; tags: Map<string, string> }  (src/engines/unreal-uasset.ts:342) #652
+  function readPropertyTag(r: Reader, pkg: UassetPackage, end: number): PropertyTag | null  (src/engines/unreal-uasset.ts:425) #662
+  function seekExportProps(r: Reader, pkg: UassetPackage, serialOffset: number): void  (src/engines/unreal-uasset.ts:491) #666
+  async function headSha(root: string): Promise<string | null>  (src/git/history.ts:24) #803
+  function findOnPath(names: string[]): string | null  (src/lsp/acquire.ts:20) #978
+  function findJava(): string | null  (src/lsp/acquire.ts:49) #980
+  function javaMajor(javaCmd: string): Promise<number | null>  (src/lsp/acquire.ts:58) #981
+  function findDotnet(): string | null  (src/lsp/acquire.ts:73) #982
+  function namePosition(ctx: AppContext, sym: SymbolRow): LspPosition | null  (src/lsp/overlay.ts:20) #1053
+  async function loadLanguage(id: LanguageId): Promise<Language>  (src/parsing/loader.ts:29) #1345
+  function kindPrefix(sym: Pick<SymbolRow, 'kind' | 'signature'>): string  (src/tools/format.ts:37) #1423
+  function spliceDecl( kind: string, qualifiedName: string, name: string, signature: string, ): string | null  (src/tools/format.ts:65) #1425
+  function buildDirTree( files: Array<{ id: number; path: string; lang: FileLang; isTest: boolean }>, sizes: Map<string, number>, symbolCounts: Map<number, number>, depth: number, ): { nodes: Map<string, DirNode>; fileToDir: Map<number, string> }  (src/tools/repomap.ts:63) #1549
+  function computeDirFan( pairs: Array<{ src: number; dst: number }>, fileToDir: Map<number, string>, nodes: Map<string, DirNode>, ): void  (src/tools/repomap.ts:105) #1550

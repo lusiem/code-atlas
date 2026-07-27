@@ -190,10 +190,11 @@ export class Store {
   contentCandidates(
     match: string,
     limit: number,
-    opts?: { pathPrefix?: string | undefined; ext?: string | undefined },
+    opts?: { pathPrefix?: string | undefined; ext?: string | undefined; kind?: FileKind | undefined },
   ): Array<{ id: number; path: string }> {
     const prefix = opts?.pathPrefix ? `${opts.pathPrefix.replace(/\/+$/, '')}/%` : null;
     const ext = opts?.ext ? `%.${opts.ext.replace(/^\./, '')}` : null;
+    const kind = opts?.kind ?? null;
     return this.db
       .prepare(
         `SELECT f.id, f.path
@@ -201,10 +202,11 @@ export class Store {
          WHERE content_fts MATCH ?
            AND (? IS NULL OR f.path LIKE ?)
            AND (? IS NULL OR f.path LIKE ?)
+           AND (? IS NULL OR f.kind = ?)
          ORDER BY bm25(content_fts), f.path
          LIMIT ?`,
       )
-      .all(match, prefix, prefix, ext, ext, limit) as Array<{ id: number; path: string }>;
+      .all(match, prefix, prefix, ext, ext, kind, kind, limit) as Array<{ id: number; path: string }>;
   }
 
   /** Files eligible for a direct scan when the index cannot answer, in path order. */

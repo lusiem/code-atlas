@@ -1,10 +1,10 @@
 workspace: D:\dev\mcptools\code-atlas
 index: ready
-totals: 154 files, 1894 symbols, 815 imports, 44044 occurrences, 1164 graph edges
+totals: 192 files, 1970 symbols, 843 imports, 45642 occurrences, 1206 graph edges
 
 languages:
-  typescript: 132 files, 1768 symbols
-  javascript: 14 files, 95 symbols
+  typescript: 136 files, 1841 symbols
+  javascript: 14 files, 98 symbols
   python: 3 files, 14 symbols
   gdscript: 2 files, 8 symbols
   c_sharp: 2 files, 5 symbols
@@ -15,6 +15,6 @@ engine assets:
   unity: 2 meta, 1 prefab, 1 unity_scene
   unreal: 1 buildcs, 1 uproject
 
-layout: src/ 92 · test/ 48 · scripts/ 12 · (root)/ 2
+layout: src/ 95 · test/ 49 · scripts/ 12 · (root)/ 2
 entry points: dist/index.js, test/fixtures/godot-sample/project.godot, test/fixtures/unreal-sample/Game.uproject
 external packages: 17 — vitest, @modelcontextprotocol/sdk, web-tree-sitter, zod, better-sqlite3

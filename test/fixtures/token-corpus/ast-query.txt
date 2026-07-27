@@ -10,20 +10,20 @@ src/analysis/tests-for.ts:12 @name  TestHit
 src/analysis/tests-for.ts:21 @name  TestsForResult
 src/analysis/verify.ts:14 @name  Finding
 src/analysis/verify.ts:19 @name  VerifyResult
-src/config.ts:39 @name  AtlasConfig
+src/config.ts:43 @name  AtlasConfig
 src/context.ts:9 @name  AppContext
-src/db/store.ts:30 @name  FileRecord
-src/db/store.ts:39 @name  SymbolSearchOptions
-src/db/store.ts:1650 @name  ImportRow
-src/db/store.ts:1660 @name  SymbolLite
-src/db/store.ts:1674 @name  OccurrenceRow
-src/db/store.ts:1683 @name  EdgeInsert
-src/db/store.ts:1691 @name  ReferenceRow
-src/db/store.ts:1702 @name  EdgeRow
-src/db/store.ts:1714 @name  DependencyRow
-src/db/store.ts:1722 @name  AssetRecord
-src/db/store.ts:1730 @name  AssetRefInsert
-src/db/store.ts:1736 @name  AssetRefRow
+src/db/store.ts:31 @name  FileRecord
+src/db/store.ts:40 @name  SymbolSearchOptions
+src/db/store.ts:1746 @name  ImportRow
+src/db/store.ts:1756 @name  SymbolLite
+src/db/store.ts:1770 @name  OccurrenceRow
+src/db/store.ts:1779 @name  EdgeInsert
+src/db/store.ts:1787 @name  ReferenceRow
+src/db/store.ts:1798 @name  EdgeRow
+src/db/store.ts:1810 @name  DependencyRow
+src/db/store.ts:1818 @name  AssetRecord
+src/db/store.ts:1826 @name  AssetRefInsert
+src/db/store.ts:1832 @name  AssetRefRow
 src/embeddings/chunker.ts:10 @name  ExtractedChunk
 src/embeddings/embedder.ts:11 @name  EmbedderOpts
 src/embeddings/model.ts:15 @name  ModelPreset
@@ -48,4 +48,4 @@ src/engines/unreal-uasset.ts:589 @name  BlueprintGraphText
 src/engines/unreal.ts:83 @name  UassetIndexResult
 src/frameworks/fileroutes.ts:24 @name  AppRoot
 src/frameworks/fileroutes.ts:92 @name  RouteFileInfo
-(hit limit=50 after 28/132 files — narrow with path_prefix)
+(hit limit=50 after 29/136 files — narrow with path_prefix)

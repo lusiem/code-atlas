@@ -1,83 +1,86 @@
-directory outline: src/tools (14 files, 80 symbols, exported_only=true, non-recursive)
+directory outline: src/tools (15 files, 81 symbols, exported_only=true, non-recursive)
 
 src/tools/agent.ts (typescript, 2 symbols)
-13: function registerAgentTools(server: McpServer, ctx: AppContext): void #1322
-  154: function metricOf = (h: (typeof result.hits)[number]): string =>… #1323
+13: function registerAgentTools(server: McpServer, ctx: AppContext): void #1389
+  154: function metricOf = (h: (typeof result.hits)[number]): string =>… #1390
+
+src/tools/content.ts (typescript, 1 symbols)
+24: function registerContentTool(server: McpServer, ctx: AppContext): void #1393
 
 src/tools/diagram.ts (typescript, 1 symbols)
-280: function registerDiagramTool(server: McpServer, ctx: AppContext): void #1346
+280: function registerDiagramTool(server: McpServer, ctx: AppContext): void #1416
 
 src/tools/engines.ts (typescript, 1 symbols)
-28: function registerEngineTools(server: McpServer, ctx: AppContext): void #1349
+28: function registerEngineTools(server: McpServer, ctx: AppContext): void #1419
 
 src/tools/format.ts (typescript, 14 symbols)
-8: function text(s: string) #1350
-13: function normalizeRel(ctx: AppContext, p: string): string #1351
-37: function kindPrefix(sym: Pick<SymbolRow, 'kind' | 'signature'>): string #1353
-65: function spliceDecl( kind: string, qualifiedName: string, name: string, signature: string, ): string | null #1355
-89: function formatSymbolLine( sym: SymbolRow, opts?: { includeDoc?: boolean; verbosity?: Verbosity }, ): string #1356
-130: function renderOutline(symbols: SymbolRow[], includeDocs = false): string[] #1358
-151: function renderOutlineBudgeted( symbols: SymbolRow[], maxTokens: number, opts?: { includeDocs?: boolean; maxDepth?: number }, ): { lines: string[]; depthShown: number; collapsed: number } #1359  (+1 members)
-197: function readSnippet( root: string, relPath: string, startLine: number, endLine: number, maxLines = 40, ): string #1362
-227: function paginationFooter(shown: number, limit: number, offset: number): string #1363
-251: function hoistTag<T>( rows: readonly T[], tagOf: (row: T) => string, ): { dominant: string | null; uniform: boolean; tagFor: (row: T) => string } #1366
-280: function hoistedNote(subject: string, dominant: string, uniform: boolean): string #1367
-297: function emptyGraphNote( sym: Pick<SymbolRow, 'kind' | 'qualifiedName' | 'path'>, family: 'calls' | 'types', direction: 'in' | 'out' | 'both', opts?: { subject?: 'full' | 'short' }, ): string #1370  (+1 members)
+8: function text(s: string) #1420
+13: function normalizeRel(ctx: AppContext, p: string): string #1421
+37: function kindPrefix(sym: Pick<SymbolRow, 'kind' | 'signature'>): string #1423
+65: function spliceDecl( kind: string, qualifiedName: string, name: string, signature: string, ): string | null #1425
+89: function formatSymbolLine( sym: SymbolRow, opts?: { includeDoc?: boolean; verbosity?: Verbosity }, ): string #1426
+130: function renderOutline(symbols: SymbolRow[], includeDocs = false): string[] #1428
+151: function renderOutlineBudgeted( symbols: SymbolRow[], maxTokens: number, opts?: { includeDocs?: boolean; maxDepth?: number }, ): { lines: string[]; depthShown: number; collapsed: number } #1429  (+1 members)
+197: function readSnippet( root: string, relPath: string, startLine: number, endLine: number, maxLines = 40, ): string #1432
+227: function paginationFooter(shown: number, limit: number, offset: number): string #1433
+251: function hoistTag<T>( rows: readonly T[], tagOf: (row: T) => string, ): { dominant: string | null; uniform: boolean; tagFor: (row: T) => string } #1436
+280: function hoistedNote(subject: string, dominant: string, uniform: boolean): string #1437
+297: function emptyGraphNote( sym: Pick<SymbolRow, 'kind' | 'qualifiedName' | 'path'>, family: 'calls' | 'types', direction: 'in' | 'out' | 'both', opts?: { subject?: 'full' | 'short' }, ): string #1440  (+1 members)
 
 src/tools/frameworks.ts (typescript, 2 symbols)
-28: function routePattern(pattern: string): RegExp #1374
-47: function registerFrameworkTools(server: McpServer, ctx: AppContext): void #1376
+28: function routePattern(pattern: string): RegExp #1444
+47: function registerFrameworkTools(server: McpServer, ctx: AppContext): void #1446
 
 src/tools/graph.ts (typescript, 13 symbols)
-18: variable symbolArgs = {… #1377
-25: interface SymbolArgIn #1378  (+4 members)
-34: function findSymbol(ctx: AppContext, args: SymbolArgIn, prefix = ''): Found #1384  (+1 members)
-74: variable CALL_KINDS: EdgeKind[] = ['calls'] #1387
-75: variable TYPE_KINDS: EdgeKind[] = ['extends', 'implements'] #1388
-86: function shortestCallPath( ctx: AppContext, fromId: number, toId: number, maxDepth: number, ): number[] | null #1390
-165: function registerGraphTools(server: McpServer, ctx: AppContext): void #1393  (+1 members)
+19: variable symbolArgs = {… #1447
+26: interface SymbolArgIn #1448  (+4 members)
+35: function findSymbol(ctx: AppContext, args: SymbolArgIn, prefix = ''): Found #1454  (+1 members)
+75: variable CALL_KINDS: EdgeKind[] = ['calls'] #1457
+76: variable TYPE_KINDS: EdgeKind[] = ['extends', 'implements'] #1458
+87: function shortestCallPath( ctx: AppContext, fromId: number, toId: number, maxDepth: number, ): number[] | null #1460
+166: function registerGraphTools(server: McpServer, ctx: AppContext): void #1463  (+1 members)
 
 src/tools/health.ts (typescript, 3 symbols)
-40: function registerHealthTools(server: McpServer, ctx: AppContext): void #1401
-  75: function keep = (s: SymbolRow): boolean => {… #1402
-  107: function build = (v: Verbosity): string[] => {… #1403
+40: function registerHealthTools(server: McpServer, ctx: AppContext): void #1471
+  75: function keep = (s: SymbolRow): boolean => {… #1472
+  124: function build = (v: Verbosity): string[] => {… #1473
 
 src/tools/history.ts (typescript, 1 symbols)
-50: function registerHistoryTools(server: McpServer, ctx: AppContext): void #1409
+50: function registerHistoryTools(server: McpServer, ctx: AppContext): void #1479
 
 src/tools/impact.ts (typescript, 1 symbols)
-177: function registerImpactTool(server: McpServer, ctx: AppContext): void #1431
+177: function registerImpactTool(server: McpServer, ctx: AppContext): void #1501
 
 src/tools/pack.ts (typescript, 3 symbols)
-39: function registerPackTool(server: McpServer, ctx: AppContext): void #1440
-  75: function add = (s: Section | null): void => {… #1441
-  96: function typeTag = (e: EdgeRow): string => `${e.provenance} ${e.confidence.toFixed(2)}` #1442
+39: function registerPackTool(server: McpServer, ctx: AppContext): void #1510
+  75: function add = (s: Section | null): void => {… #1511
+  96: function typeTag = (e: EdgeRow): string => `${e.provenance} ${e.confidence.toFixed(2)}` #1512
 
 src/tools/paths.ts (typescript, 4 symbols)
-7: function dirOf(path: string): string #1443
-17: function dirAtDepth(path: string, depth: number): string #1444
-25: function ancestorDirs(path: string): string[] #1445
-54: function isGeneratedPath(path: string): boolean #1448
+7: function dirOf(path: string): string #1513
+17: function dirAtDepth(path: string, depth: number): string #1514
+25: function ancestorDirs(path: string): string[] #1515
+54: function isGeneratedPath(path: string): boolean #1518
 
 src/tools/register.ts (typescript, 2 symbols)
-43: function registerTools(server: McpServer, ctx: AppContext): void #1451
-  478: function render = (verbosity: 'full' | 'terse'): string[] => {… #1452
+44: function registerTools(server: McpServer, ctx: AppContext): void #1521
+  496: function render = (verbosity: 'full' | 'terse'): string[] => {… #1522
 
 src/tools/repomap.ts (typescript, 15 symbols)
-13: type DirRole = 'source' | 'test' | 'generated' | 'assets'; #1453
-15: interface DirNode #1454  (+10 members)
-63: function buildDirTree( files: Array<{ id: number; path: string; lang: FileLang; isTest: boolean }>, sizes: Map<string, number>, symbolCounts: Map<number, number>, depth: number, ): { nodes: Map<string, DirNode>; fileToDir: Map<number, string> } #1479
-105: function computeDirFan( pairs: Array<{ src: number; dst: number }>, fileToDir: Map<number, string>, nodes: Map<string, DirNode>, ): void #1480
-208: function registerRepoMapTool(server: McpServer, ctx: AppContext): void #1485
+13: type DirRole = 'source' | 'test' | 'generated' | 'assets'; #1523
+15: interface DirNode #1524  (+10 members)
+63: function buildDirTree( files: Array<{ id: number; path: string; lang: FileLang; isTest: boolean }>, sizes: Map<string, number>, symbolCounts: Map<number, number>, depth: number, ): { nodes: Map<string, DirNode>; fileToDir: Map<number, string> } #1549
+105: function computeDirFan( pairs: Array<{ src: number; dst: number }>, fileToDir: Map<number, string>, nodes: Map<string, DirNode>, ): void #1550
+208: function registerRepoMapTool(server: McpServer, ctx: AppContext): void #1555
 
 src/tools/tokens.ts (typescript, 18 symbols)
-81: function estimateTokens(s: string): number #1501
-163: variable maxTokensArg = {… #1502
-178: variable cursorArg = {… #1503
-183: type Verbosity = 'full' | 'terse'; #1504
-185: interface PageOptions #1505  (+6 members)
-202: function clampToBudget( lines: string[], maxTokens: number, ): { text: string; omittedLines: number } #1512
-271: function paginateText(body: string[], opts: PageOptions): string #1523  (+3 members)
-366: function pageFor( tool: string, args: Record<string, unknown> & { max_tokens: number; cursor?: string | undefined }, lines: string[], opts?: { sticky?: string[] | undefined; tailNote?: string | undefined }, ): string #1527
-391: function fitLines( render: (v: Verbosity) => string[], maxTokens: number, ): { lines: string[]; verbosity: Verbosity; note: string | null } #1528
+81: function estimateTokens(s: string): number #1571
+163: variable maxTokensArg = {… #1572
+178: variable cursorArg = {… #1573
+183: type Verbosity = 'full' | 'terse'; #1574
+185: interface PageOptions #1575  (+6 members)
+202: function clampToBudget( lines: string[], maxTokens: number, ): { text: string; omittedLines: number } #1582
+271: function paginateText(body: string[], opts: PageOptions): string #1593  (+3 members)
+366: function pageFor( tool: string, args: Record<string, unknown> & { max_tokens: number; cursor?: string | undefined }, lines: string[], opts?: { sticky?: string[] | undefined; tailNote?: string | undefined }, ): string #1597
+391: function fitLines( render: (v: Verbosity) => string[], maxTokens: number, ): { lines: string[]; verbosity: Verbosity; note: string | null } #1598
 (direct children only — pass recursive=true for subdirectories)

@@ -1,6 +1,6 @@
 {
   "name": "@lusiem/code-atlas",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "mcpName": "io.github.lusiem/code-atlas",
   "description": "Multi-language code intelligence MCP server: repo architecture maps, symbols, ASTs, call graphs, references, change-impact analysis with affected tests, co-change coupling, web-framework routes, semantic search, and game-engine assets for Claude Code and other MCP clients.",
   "type": "module",

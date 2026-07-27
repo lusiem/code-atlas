@@ -101,6 +101,23 @@ export function registerHealthTools(server: McpServer, ctx: AppContext): void {
             .filter((s) => !files.get(s.path)?.isTest)
         : [];
 
+      /**
+       * A name that appears in a config, manifest or doc file is exactly the
+       * reflection / DI / string-keyed-dispatch case this tool's caveat has
+       * always apologised for in the abstract. One FTS lookup per shown
+       * candidate turns that blanket disclaimer into a per-symbol fact, and it
+       * is the reason content search earns its place rather than duplicating
+       * grep: only the index can cheaply ask this for fifty symbols at once.
+       */
+      const namedInText = new Map<number, string>();
+      if (ctx.config.content.enabled) {
+        for (const s of shown) {
+          if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(s.name)) continue;
+          const where = ctx.store.contentCandidates(`"${s.name}"`, 2, { kind: 'doc' });
+          if (where.length > 0) namedInText.set(s.id, where[0]!.path);
+        }
+      }
+
       // Rendered behind a verbosity switch so an over-budget answer sheds
       // signatures from every row rather than dropping candidates off the end —
       // a partial list of dead code invites deleting from an incomplete review.
@@ -113,9 +130,14 @@ export function registerHealthTools(server: McpServer, ctx: AppContext): void {
         // only the hedged ones carry a verdict line.
         for (const s of shown) {
           const hits = nameHits.get(s.name);
+          const inText = namedInText.get(s.id);
+          const why = [
+            hits ? `${hits} same-name usage(s) elsewhere (dynamic dispatch?)` : '',
+            inText ? `named in ${inText} — config or manifest, invisible to the graph` : '',
+          ].filter(Boolean);
           lines.push(
-            hits
-              ? `${formatSymbolLine(s, { verbosity: v })}\n    possibly dead — ${hits} same-name usage(s) elsewhere (dynamic dispatch?)`
+            why.length > 0
+              ? `${formatSymbolLine(s, { verbosity: v })}\n    possibly dead — ${why.join('; ')}`
               : formatSymbolLine(s, { verbosity: v }),
           );
         }

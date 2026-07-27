@@ -78,6 +78,29 @@ engine assets:
   godot: 138 project, 136 resource, 392 scene
 ```
 
+### `search_content` — `{query, regex?, case_sensitive?, path_prefix?, ext?, max_per_file?, limit?, offset?}`
+Literal text, for everything that is not a definition name: string literals, error messages, env var
+names, config keys, TODO comments. It is the only tool that sees non-code files — `.md`, `.json`,
+`.yaml`, `.toml`, `.sql`, `Dockerfile`, CI workflows — so it answers "where is this config key set?"
+and "which manifest names this handler?".
+
+The index holds no file text: an FTS match proposes candidate files and each one is then read from
+disk and scanned for real. A stale index row therefore costs one wasted read, never a wrong line.
+The header says which tier answered, because they differ in how much a *miss* means:
+```
+"DATABASE_URL": 3 hit(s) in 2 file(s) (indexed candidates, verified on disk)
+
+src/net/client.ts (2)
+  14: const url = process.env.DATABASE_URL;
+  88:   // TODO: honour DATABASE_URL from the environment
+config/retry.yaml (1)
+   3: url: postgres://x
+```
+Tiers: `indexed` (whole-word match) → `prefix match` (an unfinished last word) → `direct scan`, used
+for `regex=true`, for queries with no indexable words (`->`), or when the index found nothing and a
+fragment inside a longer identifier is still possible. A scan is budgeted and reports its coverage
+rather than quietly returning "no matches". Lock files and minified blobs are never indexed.
+
 ### `search_symbols` — `{query, kind?, lang?, path_prefix?, exported_only?}`
 Name/doc search (FTS + fuzzy). `search_symbols {query: "Player", lang: "gdscript", kind: "class"}`:
 ```

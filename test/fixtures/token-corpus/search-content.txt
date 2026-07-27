@@ -1,0 +1,76 @@
+"max_tokens": 73 hit(s) in 24 file(s) (indexed candidates, verified on disk)
+README.md (3)
+  7: Every answer is budgeted: tools take a `max_tokens` cap, and a clamped response returns a cursor you can pass back to continue rather than re-asking with a bigger budget.
+162: 9. ~~Agent-workflow release (0.4.0): `context_pack` (token-budgeted one-call briefings), `verify_changes` (post-edit check vs git HEAD), `tests_for_symbol`, `find_similar_code`, `find_dead_code` + `ho…
+164: 11. ~~Token-honesty and text release (0.6.0): an estimator that no longer under-counts high-entropy output (base64 was charged a quarter of its true cost, so `max_tokens` could be exceeded), provenanc…
+docs/tools.md (7)
+20: List-shaped tools accept `max_tokens` (default 2500) and a `cursor`. When output is clamped, the
+25: continue: cursor="c2VhcmNoX3N5bWJvbHN8MTY4fDQ4MHwzYTlmMmJ8ZDRlMTA3"  (or raise max_tokens)
+35: ### `repo_map` — `{path_prefix?, depth?, sections?, max_tokens?, cursor?}`
+  … +4 more (raise max_per_file)
+scripts/bench.mjs (1)
+65: ['repo_map', { depth: 3, max_tokens: 8000 }, 'repo_map deep'],
+scripts/capture-corpus.mjs (2)
+39: ['file-outline-full', 'get_file_outline', { path: 'src/db/store.ts', max_tokens: 20000 }],
+47: ['search-content', 'search_content', { query: 'max_tokens', max_per_file: 3 }],
+src/server.ts (1)
+32: 'Every list tool takes max_tokens, and a truncated response returns a cursor — pass it back with ' +
+src/tools/agent.ts (1)
+166: args.max_tokens,
+src/tools/diagram.ts (6)
+12: '(diagram truncated: 000 lines over max_tokens=00000 — lower depth/max_nodes or raise max_tokens)';
+25: // so charging the body the whole budget pushed the response over max_tokens —
+33: const cut = `(diagram truncated: ${clamped.omittedLines} lines over max_tokens=${maxTokens} — lower depth/max_nodes or raise max_tokens)`;
+  … +3 more (raise max_per_file)
+src/tools/frameworks.ts (1)
+87: const fitted = fitLines((v) => rows.map((r) => routeLine(ctx, r, v)), args.max_tokens);
+src/tools/graph.ts (1)
+81: * A hard cap costs nothing; a max_tokens field would cost schema tokens in every
+src/tools/health.ts (1)
+158: const fitted = fitLines(build, args.max_tokens);
+src/tools/pack.ts (3)
+ 53: max_tokens: z.number().int().min(500).max(20000).default(4000)
+139: let remaining = args.max_tokens - estimateTokens(out.join('\n'));
+152: out.push('', `omitted (over budget): ${omitted.join(', ')} — raise max_tokens for the full pack`);
+src/tools/register.ts (10)
+244: const fitted = fitLines((v) => rows.map((r) => formatSymbolLine(r, { verbosity: v })), args.max_tokens);
+249: maxTokens: args.max_tokens,
+293: args.max_tokens,
+  … +7 more (raise max_per_file)
+src/tools/repomap.ts (3)
+226: .describe('directory levels to roll up to; auto-reduced when the tree exceeds max_tokens'),
+302: const share = Math.max(200, Math.floor(args.max_tokens * 0.5));
+315: `--- tree (depth ${depth}${reduced ? `, auto-reduced from ${args.depth} to fit max_tokens` : ''}; counts are subtree totals, in/out = distinct sibling dirs) ---`,
+src/tools/tokens.ts (11)
+ 10: * under-counting breaks the promise `max_tokens` makes.
+162: /** Shared `max_tokens` input fragment for list-shaped tools. */
+164: max_tokens: z.number().int().min(200).max(20000).default(2500)
+  … +8 more (raise max_per_file)
+test/content-search.test.ts (1)
+147: const args = { query: 'paginate_me', max_per_file: 100, max_tokens: 300 };
+test/fixtures/token-corpus/context-pack.txt (1)
+20: 53│         max_tokens: z.number().int().min(500).max(20000).default(4000)
+test/fixtures/token-corpus/dir-outline.txt (1)
+84: 366: function pageFor( tool: string, args: Record<string, unknown> & { max_tokens: number; cursor?: string | undefined }, lines: string[], opts?: { sticky?: string[] | undefined; tailNote?: string | u…
+test/fixtures/token-corpus/file-outline.txt (1)
+2: depth limited to 0 to fit ~2500 tokens — 175 nested members collapsed; raise max_tokens or pass max_depth for them
+test/history.test.ts (2)
+241: const first = await callText('change_coupling', { path: 'a.ts', min_support: 1, max_tokens: 220 });
+245: const next = await callText('change_coupling', { path: 'a.ts', min_support: 1, max_tokens: 220, cursor });
+test/mcp.test.ts (7)
+264: it('max_tokens truncates oversized output and offers a cursor', async () => {
+269: max_tokens: 200,
+277: const args = { pattern: '(identifier) @id', lang: 'typescript', max_tokens: 200 };
+  … +4 more (raise max_per_file)
+test/pack.test.ts (5)
+47: const text = await callText(client, { name: 'calculate', max_tokens: 8000 });
+58: const text = await callText(client, { name: 'Shape', max_tokens: 8000 });
+64: const text = await callText(client, { name: 'calculate', task: 'multiply numbers', max_tokens: 8000 });
+  … +2 more (raise max_per_file)
+test/repomap.test.ts (1)
+151: const out = await callText('repo_map', { max_tokens: 400 });
+test/tokens-calibration.test.ts (1)
+9: * `estimateTokens` is a heuristic, but `max_tokens` is a promise. This pins the
+test/tokens.test.ts (2)
+ 49: // tokenizer — pretending it is free let padded output exceed max_tokens
+132: it('never exceeds max_tokens, whatever it ends up appending', () => {

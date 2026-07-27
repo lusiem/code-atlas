@@ -44,6 +44,7 @@ const CAPTURES = [
   ['dependencies', 'get_dependencies', { path: 'src/tools/graph.ts' }],
   ['context-pack', 'context_pack', { name: 'registerPackTool' }],
   ['dead-code', 'find_dead_code', {}],
+  ['search-content', 'search_content', { query: 'max_tokens', max_per_file: 3 }],
   ['ast-query', 'ast_query', {
     pattern: '(interface_declaration name: (type_identifier) @name)',
     lang: 'typescript',

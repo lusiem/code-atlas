@@ -69,6 +69,8 @@ const workloads = [
   ['find_references', { name: hotSymbol, limit: 50 }],
   ['call_hierarchy', { name: hotSymbol, direction: 'in', depth: 2 }],
   ['get_dependencies', { path: biggestFile.path }],
+  // indexed tier: an FTS lookup plus a bounded set of verifying file reads
+  ['search_content', { query: hotSymbol, max_per_file: 3 }],
 ];
 
 let worstP95 = 0;
@@ -85,6 +87,17 @@ for (const [tool, toolArgs, label] of workloads) {
   worstP95 = Math.max(worstP95, p95);
   console.log(`${(label ?? tool).padEnd(18)} p50 ${p50.toFixed(1).padStart(7)} ms   p95 ${p95.toFixed(1).padStart(7)} ms`);
 }
+
+const content = store.contentStats();
+const dbBytes = store.db.prepare('SELECT page_count * page_size AS n FROM pragma_page_count(), pragma_page_size()').get().n;
+const ftsBytes = store.db
+  .prepare(`SELECT SUM(pgsize) AS n FROM dbstat WHERE name LIKE 'content_fts%'`)
+  .get()?.n ?? 0;
+console.log(
+  `content index: ${content.indexed} searchable (${content.docs} non-code), ` +
+    `${(ftsBytes / 1024 / 1024).toFixed(1)} MB of a ${(dbBytes / 1024 / 1024).toFixed(1)} MB index ` +
+    `(${Math.round((ftsBytes / dbBytes) * 100)}%)`,
+);
 
 await client.close();
 store.close();

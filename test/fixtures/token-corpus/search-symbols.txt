@@ -1,21 +1,21 @@
-function renderOutlineBudgeted.renderAt = (limit: number): { lines: string[]; collapsed: number } => {…  (src/tools/format.ts:162) #1360
-function render = (v: 'full' | 'terse'): string[] =>…*  (test/tokens.test.ts:202) #1838
-function renderTree( nodes: Map<string, DirNode>, depth: number, totalDirs: number, limit: number, ): string[]*  (src/tools/repomap.ts:170) #1484
-function renderImports( ctx: AppContext, pathPrefix: string | null, granularity: 'auto' | 'file' | 'dir', maxNodes: number, maxTokens: number, ): ReturnType<typeof text>*  (src/tools/diagram.ts:169) #1344
-function renderSymbolGraph( orientation: 'LR' | 'BT', rootId: number, labels: Map<number, NodeLabel>, edges: CollectedEdge[], labelEdgeKinds: boolean, ): string[]*  (src/tools/diagram.ts:145) #1343
-function renderImportsByDir( pairs: Array<{ src: string; dst: string }>, scope: string, maxNodes: number, maxTokens: number, ): ReturnType<typeof text>*  (src/tools/diagram.ts:229) #1345
-function registerTools.render = (verbosity: 'full' | 'terse'): string[] => {…  (src/tools/register.ts:478) #1452
-def BlockNode.render(self):  (test/fixtures/py-sample/pkg/nodes.py:6) #1670
-function renderHierarchy( ctx: AppContext, rootId: number, direction: 'out' | 'in', kinds: EdgeKind[], maxDepth: number, perNodeLimit: number, ): { lines: string[]; provenance: string | null }*  (src/tools/graph.ts:118) #1391
-function renderHierarchy.walk = (id: number, depth: number): void => {…*  (src/tools/graph.ts:130) #1392
-function renderOutline(symbols: SymbolRow[], includeDocs = false): string[]  (src/tools/format.ts:130) #1358
-function renderOutlineBudgeted( symbols: SymbolRow[], maxTokens: number, opts?: { includeDocs?: boolean; maxDepth?: number }, ): { lines: string[]; depthShown: number; collapsed: number }  (src/tools/format.ts:151) #1359
-property CommitRecord.sha: string  (src/git/churn.ts:17) #754
-def BlockNode.super(self):  (test/fixtures/py-sample/pkg/nodes.py:2) #1669
-property UassetName.number: number  (src/engines/unreal-uasset.ts:51) #581
-function cursorOf(page: string): string | null*  (test/tokens.test.ts:5) #1836
-function arrow(confidence: number, label?: string): string*  (src/tools/diagram.ts:74) #1333
-async function lspCallHierarchy( ctx: AppContext, sym: SymbolRow, direction: 'in' | 'out', depth: number, perNode: number, ): Promise<string[] | null>  (src/lsp/overlay.ts:116) #1032
-method Store.symbolsForDirectory( prefix: string, opts: { recursive: boolean; exportedOnly: boolean; limit: number }, ): SymbolRow[]  (src/db/store.ts:445) #272
-function paginateText(body: string[], opts: PageOptions): string  (src/tools/tokens.ts:271) #1523
+function renderOutlineBudgeted.renderAt = (limit: number): { lines: string[]; collapsed: number } => {…  (src/tools/format.ts:162) #1430
+function render = (v: 'full' | 'terse'): string[] =>…*  (test/tokens.test.ts:202) #1914
+function renderTree( nodes: Map<string, DirNode>, depth: number, totalDirs: number, limit: number, ): string[]*  (src/tools/repomap.ts:170) #1554
+function renderImports( ctx: AppContext, pathPrefix: string | null, granularity: 'auto' | 'file' | 'dir', maxNodes: number, maxTokens: number, ): ReturnType<typeof text>*  (src/tools/diagram.ts:169) #1414
+function renderSymbolGraph( orientation: 'LR' | 'BT', rootId: number, labels: Map<number, NodeLabel>, edges: CollectedEdge[], labelEdgeKinds: boolean, ): string[]*  (src/tools/diagram.ts:145) #1413
+function renderImportsByDir( pairs: Array<{ src: string; dst: string }>, scope: string, maxNodes: number, maxTokens: number, ): ReturnType<typeof text>*  (src/tools/diagram.ts:229) #1415
+function registerTools.render = (verbosity: 'full' | 'terse'): string[] => {…  (src/tools/register.ts:496) #1522
+def BlockNode.render(self):  (test/fixtures/py-sample/pkg/nodes.py:6) #1746
+function renderHierarchy( ctx: AppContext, rootId: number, direction: 'out' | 'in', kinds: EdgeKind[], maxDepth: number, perNodeLimit: number, ): { lines: string[]; provenance: string | null }*  (src/tools/graph.ts:119) #1461
+function renderHierarchy.walk = (id: number, depth: number): void => {…*  (src/tools/graph.ts:131) #1462
+function renderOutline(symbols: SymbolRow[], includeDocs = false): string[]  (src/tools/format.ts:130) #1428
+function renderOutlineBudgeted( symbols: SymbolRow[], maxTokens: number, opts?: { includeDocs?: boolean; maxDepth?: number }, ): { lines: string[]; depthShown: number; collapsed: number }  (src/tools/format.ts:151) #1429
+property CommitRecord.sha: string  (src/git/churn.ts:17) #770
+def BlockNode.super(self):  (test/fixtures/py-sample/pkg/nodes.py:2) #1745
+property UassetName.number: number  (src/engines/unreal-uasset.ts:51) #597
+function cursorOf(page: string): string | null*  (test/tokens.test.ts:5) #1912
+function arrow(confidence: number, label?: string): string*  (src/tools/diagram.ts:74) #1403
+async function lspCallHierarchy( ctx: AppContext, sym: SymbolRow, direction: 'in' | 'out', depth: number, perNode: number, ): Promise<string[] | null>  (src/lsp/overlay.ts:119) #1064
+method Store.symbolsForDirectory( prefix: string, opts: { recursive: boolean; exportedOnly: boolean; limit: number }, ): SymbolRow[]  (src/db/store.ts:536) #281
+function paginateText(body: string[], opts: PageOptions): string  (src/tools/tokens.ts:271) #1593
 (showing 1–20; pass offset=20 for more)
