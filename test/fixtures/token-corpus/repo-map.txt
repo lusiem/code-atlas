@@ -1,5 +1,5 @@
 repo_map D:\dev\mcptools\code-atlas
-154 files · 1,889 symbols · typescript 86%, javascript 9%, python 2%, gdscript 1% · index ready
+154 files · 1,892 symbols · typescript 86%, javascript 9%, python 2%, gdscript 1% · index ready
 ranking: structural — distinct-file fan-in over resolved imports and call/type edges; heuristic, not exact
 
 --- entry points (5) ---
@@ -16,7 +16,7 @@ src/embeddings/     4 files      79 sym  typescript in   6 out   3     18 KB
 src/parsing/       27 files     213 sym  typescript in   5 out   1    102 KB
 src/git/            3 files      46 sym  typescript in   5 out   1     13 KB
 src/lsp/            7 files     162 sym  typescript in   4 out   1     51 KB
-src/tools/         14 files     202 sym  typescript in   3 out   8    162 KB
+src/tools/         14 files     205 sym  typescript in   3 out   8    164 KB
 src/analysis/       7 files     117 sym  typescript in   3 out   4     36 KB
 src/engines/        6 files     176 sym  typescript in   3 out   3     49 KB
 src/frameworks/    10 files      62 sym  typescript in   2 out   2     30 KB
@@ -42,15 +42,15 @@ method Store.listFiles  (src/db/store.ts:160) #266  called from 10 files · file
 method Store.edgesFor  (src/db/store.ts:940) #303  called from 7 files · file imported by 36 · 22 refs · exported
 function parse  (src/parsing/loader.ts:40) #1314  called from 19 files · file imported by 7 · 33 refs · exported
 function loadConfig  (src/config.ts:74) #220  called from 6 files · file imported by 27 · 63 refs · exported
-function pageFor  (src/tools/tokens.ts:366) #1522  called from 9 files · file imported by 16 · 32 refs · exported
+function pageFor  (src/tools/tokens.ts:366) #1525  called from 9 files · file imported by 16 · 32 refs · exported
 method Store.getMeta  (src/db/store.ts:141) #263  called from 7 files · file imported by 36 · 21 refs · exported
 class Indexer  (src/indexer/indexer.ts:51) #873  called from 6 files · file imported by 24 · 67 refs · exported
 method Store.symbolsByExactName  (src/db/store.ts:410) #271  called from 6 files · file imported by 36 · 10 refs · exported
 method Store.stats  (src/db/store.ts:1163) #320  called from 3 files · file imported by 36 · 54 refs · exported
 method Store.setMeta  (src/db/store.ts:148) #264  called from 5 files · file imported by 36 · 14 refs · exported
-function formatSymbolLine  (src/tools/format.ts:49) #1352  called from 7 files · file imported by 12 · 28 refs · exported
+function formatSymbolLine  (src/tools/format.ts:89) #1355  called from 7 files · file imported by 12 · 30 refs · exported
 function createServer  (src/server.ts:9) #1321  called from 5 files · file imported by 12 · 35 refs · exported · entry
-function estimateTokens  (src/tools/tokens.ts:81) #1496  called from 5 files · file imported by 16 · 49 refs · exported
+function estimateTokens  (src/tools/tokens.ts:81) #1499  called from 5 files · file imported by 16 · 49 refs · exported
 method Store.symbolsForFile  (src/db/store.ts:469) #273  called from 5 files · file imported by 36 · 7 refs · exported
 function extractFile  (src/parsing/extractor.ts:63) #1121  called from 3 files · file imported by 30 · 36 refs · exported
 method Store.symbolAt  (src/db/store.ts:484) #275  called from 4 files · file imported by 36 · 7 refs · exported
@@ -74,4 +74,4 @@ node:net                      3 files  Server, Socket, connect, createServer  [b
 ignore                        2 files  Ignore, ignoreFactory  [dependencies ^7.0.5]
 node:module                   2 files  createRequire  [builtin]
 … 4 of 76 lines omitted at ~2500 tokens
-continue: cursor="cmVwb19tYXB8NzJ8NzZ8MTYzMzdifDYxODBjMg"  (or raise max_tokens)
+continue: cursor="cmVwb19tYXB8NzJ8NzZ8MTYzMzdifDQwMmE1MA"  (or raise max_tokens)

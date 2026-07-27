@@ -1,4 +1,4 @@
-function clampToBudget  (src/tools/tokens.ts:202-215) #1507
+function clampToBudget  (src/tools/tokens.ts:202-215) #1510
 lang: typescript   exported: true
 signature: function clampToBudget( lines: string[], maxTokens: number, ): { text: string; omittedLines: number }
 

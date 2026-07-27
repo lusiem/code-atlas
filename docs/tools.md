@@ -5,9 +5,17 @@ real (trimmed) results from indexing [gson](https://github.com/google/gson),
 [ripgrep](https://github.com/BurntSushi/ripgrep), [django](https://github.com/django/django),
 and [godot-demo-projects](https://github.com/godotengine/godot-demo-projects).
 
-Symbols carry stable ids (`#N`) usable wherever a tool accepts `symbol_id`. Provenance is
-explicit everywhere: `(lsp)` / `[lsp 1.00]` means a language server answered; `(resolved 0.85)`
-/ `[index 0.70]` is heuristic structural resolution with its confidence.
+Symbols carry stable ids (`#N`) usable wherever a tool accepts `symbol_id`. A trailing `*` marks a
+symbol that is not exported. A symbol line is its own declaration with the qualified name spliced in
+(`function renderTree(nodes: Map<string, DirNode>): string[]  (src/tools/repomap.ts:170) #1482`),
+falling back to `kind name — signature` when the signature does not declare the name.
+
+Provenance is explicit everywhere, but stated once where it is shared rather than repeated on every
+row. When most rows of an answer come from the same source at the same confidence, a header line
+says so — `49 usage(s): resolved 0.90 unless a row says otherwise`, `edges: all lsp 1.00` — and only
+the rows that *differ* carry their own tag. That header is repeated on every page of a paginated
+answer, so provenance never gets lost in a continuation. Where rows genuinely disagree, each keeps
+its own `(lsp)` / `(resolved 0.85)` / `[index 0.70]`.
 
 List-shaped tools accept `max_tokens` (default 2500) and a `cursor`. When output is clamped, the
 footer carries a continuation cursor — pass it back **with the same arguments** to get the next page

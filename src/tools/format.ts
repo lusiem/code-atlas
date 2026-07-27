@@ -18,42 +18,84 @@ export function normalizeRel(ctx: AppContext, p: string): string {
   return rel.replace(/^\.\//, '');
 }
 
+const KIND_WORDS = new Map<string, string[]>([
+  ['class', ['class']],
+  ['interface', ['interface']],
+  ['enum', ['enum', 'const enum']],
+  ['namespace', ['namespace', 'module']],
+  ['function', ['function', 'async function', 'def', 'func', 'fn']],
+  ['method', ['def', 'func', 'fn']],
+  ['type_alias', ['type']],
+  ['struct', ['struct']],
+  ['trait', ['trait']],
+  ['constant', ['const', 'final']],
+  ['variable', ['var', 'let']],
+  ['macro', ['macro', 'macro_rules!']],
+]);
+
 /** Kind prefix, skipped when the signature already leads with the same keyword. */
 export function kindPrefix(sym: Pick<SymbolRow, 'kind' | 'signature'>): string {
   const sig = sym.signature ?? '';
   const leading = sig.replace(/^export\s+(default\s+)?|^abstract\s+/g, '');
-  const kindWords = new Map<string, string[]>([
-    ['class', ['class']],
-    ['interface', ['interface']],
-    ['enum', ['enum', 'const enum']],
-    ['namespace', ['namespace', 'module']],
-    ['function', ['function', 'async function']],
-    ['type_alias', ['type']],
-    ['struct', ['struct']],
-    ['trait', ['trait']],
-  ]);
-  for (const word of kindWords.get(sym.kind) ?? []) {
+  for (const word of KIND_WORDS.get(sym.kind) ?? []) {
     if (leading.startsWith(`${word} `)) return '';
   }
   return `${sym.kind} `;
 }
 
+/** Modifiers and declaration keywords a signature may lead with, before the name. */
+const DECL_HEAD =
+  /^((?:export\s+)?(?:default\s+)?(?:public\s+|private\s+|protected\s+|internal\s+)?(?:abstract\s+|static\s+|final\s+)?(?:async\s+)?(?:function|class|interface|struct|trait|enum|type|const|let|var|def|func|fn|namespace|module|impl)?\s*)/;
+
 /**
- * One-line symbol rendering: `kind name — signature  (path:line) #id`
+ * Splice the qualified name into the signature's own declaration head, so the
+ * kind and the name are each printed once.
  *
- * `verbosity: 'terse'` drops the signature and shortens `[private]` to a trailing `*`.
- * Everything load-bearing survives — kind, qualified name, `path:line`, and the `#id`
- * the model needs for a follow-up call — so a list can be rendered whole under a tight
- * budget instead of truncated halfway.
+ *   before: `function renderOutline — function renderOutline(s: S[]): string[]`
+ *   after:  `function renderOutline(s: S[]): string[]`
+ *
+ * Returns null when the signature does not start with a recognisable declaration
+ * of this symbol — a computed property, a destructuring, an unusual grammar — and
+ * the caller falls back to the `kind name — signature` form, which is never wrong.
+ *
+ * The head *replaces* the kind when present, so `class Circle` stays `class Circle`
+ * rather than losing its keyword; when absent (a TypeScript method is just
+ * `area(): number`) the kind is prepended instead, so nothing is silently dropped.
+ */
+export function spliceDecl(
+  kind: string,
+  qualifiedName: string,
+  name: string,
+  signature: string,
+): string | null {
+  const head = DECL_HEAD.exec(signature)?.[1] ?? '';
+  const rest = signature.slice(head.length);
+  if (!rest.startsWith(name)) return null;
+  const after = rest.slice(name.length);
+  if (after !== '' && /[A-Za-z0-9_$]/.test(after[0]!)) return null; // matched a prefix of a longer name
+  return `${head === '' ? `${kind} ` : head}${qualifiedName}${after}`;
+}
+
+/**
+ * One-line symbol rendering: `signature-with-qualified-name  (path:line) #id`,
+ * falling back to `kind name — signature` when the signature cannot be spliced.
+ *
+ * `verbosity: 'terse'` drops the signature. Everything load-bearing survives —
+ * kind, qualified name, `path:line`, and the `#id` the model needs for a follow-up
+ * call — so a list can be rendered whole under a tight budget instead of truncated
+ * halfway. `*` marks a non-exported symbol in both modes; it is documented once in
+ * docs/tools.md rather than spelled out on every row.
  */
 export function formatSymbolLine(
   sym: SymbolRow,
   opts?: { includeDoc?: boolean; verbosity?: Verbosity },
 ): string {
   const terse = opts?.verbosity === 'terse';
-  const sig = !terse && sym.signature && sym.signature !== sym.name ? ` — ${sym.signature}` : '';
-  const exported = sym.isExported ? '' : terse ? '*' : ' [private]';
-  let line = `${sym.kind} ${sym.qualifiedName}${sig}${exported}  (${sym.path}:${sym.startLine}) #${sym.id}`;
+  const exported = sym.isExported ? '' : '*';
+  const hasSig = !terse && sym.signature && sym.signature !== sym.name;
+  const spliced = hasSig ? spliceDecl(sym.kind, sym.qualifiedName, sym.name, sym.signature!) : null;
+  const subject = spliced ?? `${sym.kind} ${sym.qualifiedName}${hasSig ? ` — ${sym.signature}` : ''}`;
+  let line = `${subject}${exported}  (${sym.path}:${sym.startLine}) #${sym.id}`;
   if (!terse && opts?.includeDoc && sym.docComment) {
     const doc = sym.docComment.split('\n')[0]!;
     line += `\n    doc: ${doc}`;

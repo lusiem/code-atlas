@@ -95,10 +95,21 @@ describe('formatSymbolLine', () => {
     isExported: false,
   });
 
-  it('renders the full signature by default', () => {
+  it('splices the qualified name into the signature instead of printing it twice', () => {
     const line = formatSymbolLine(s);
-    expect(line).toContain('— replaceFile(meta: FileMeta');
-    expect(line).toContain('[private]');
+    expect(line).toContain('method Store.replaceFile(meta: FileMeta');
+    expect(line).not.toContain('— replaceFile'); // the name is not repeated
+    expect(line).toContain('*'); // private
+  });
+
+  it('keeps the declaration keyword rather than replacing it with the kind', () => {
+    const cls = sym({ name: 'Circle', qualifiedName: 'Circle', signature: 'export class Circle' });
+    expect(formatSymbolLine(cls)).toContain('export class Circle ');
+  });
+
+  it('falls back to kind — signature when the signature does not declare the name', () => {
+    const odd = sym({ name: 'handler', qualifiedName: 'routes.handler', signature: '[key]: (req: R) => void' });
+    expect(formatSymbolLine(odd)).toContain('method routes.handler — [key]: (req: R) => void');
   });
 
   it('terse keeps everything load-bearing and drops the signature', () => {

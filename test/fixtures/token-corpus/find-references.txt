@@ -1,7 +1,7 @@
-definition: function estimateTokens — function estimateTokens(s: string): number  (src/tools/tokens.ts:81) #1496
+definition: function estimateTokens(s: string): number  (src/tools/tokens.ts:81) #1499
 49 usage(s): resolved 0.90 unless a row says otherwise
 src/tools/format.ts:5:9 ref
-src/tools/format.ts:145:8 call
+src/tools/format.ts:187:8 call
 src/tools/pack.ts:11:9 ref
 src/tools/pack.ts:139:40 call
 src/tools/pack.ts:143:21 call
@@ -19,9 +19,9 @@ src/tools/tokens.ts:321:36 call (resolved 0.85)
 src/tools/tokens.ts:339:63 call (resolved 0.85)
 src/tools/tokens.ts:396:6 call (resolved 0.85)
 test/format.test.ts:12:9 ref
-test/format.test.ts:111:11 call
-test/format.test.ts:111:46 call
-test/format.test.ts:156:11 call
+test/format.test.ts:122:11 call
+test/format.test.ts:122:46 call
+test/format.test.ts:167:11 call
 test/repomap.test.ts:11:9 ref
 test/repomap.test.ts:152:11 call
 test/tokens-calibration.test.ts:6:9 ref
