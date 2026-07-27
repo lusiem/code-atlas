@@ -137,6 +137,19 @@ describe('search_content', () => {
     expect(out).toMatch(/… \+\d+ more \(raise max_per_file\)/);
   });
 
+  it('cannot be made to inject FTS query syntax', async () => {
+    // the phrase is rebuilt from alnum tokens, so quotes, operators and column
+    // filters in the query are data — never syntax that could widen the search
+    for (const q of ['" OR body: "', 'MAX_RETRIES OR paginate_me', 'NEAR(a b)', '"']) {
+      const out = await callText('search_content', { query: q });
+      expect(out).not.toContain('Error');
+      expect(out).not.toContain('fts5');
+    }
+    // an OR is treated literally: no file contains that exact text
+    expect(await callText('search_content', { query: 'MAX_RETRIES OR paginate_me' }))
+      .toContain('no matches');
+  });
+
   it('says plainly when there is nothing, without pretending to be exhaustive', async () => {
     const out = await callText('search_content', { query: 'nonexistent_token_xyz' });
     expect(out).toContain('no matches');
