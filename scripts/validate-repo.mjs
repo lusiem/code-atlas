@@ -75,4 +75,12 @@ if (biggestFile) {
   const outline = await call('get_file_outline', { path: biggestFile.path });
   console.log(outline.split('\n').slice(0, 40).join('\n'));
 }
+if (hot.length > 0) {
+  // literal text, which is the one thing no other tool here can find
+  console.log(`\n=== search_content: "${hot[0].name}" ===`);
+  const t0 = performance.now();
+  const found = await call('search_content', { query: hot[0].name, max_per_file: 2, limit: 8 });
+  console.log(`(${(performance.now() - t0).toFixed(0)} ms)`);
+  console.log(found.split('\n').slice(0, 20).join('\n'));
+}
 await client.close();
