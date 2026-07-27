@@ -166,9 +166,11 @@ scope.
 Performance (vuejs/core, 157k LOC, 536 files incl. `.vue` SFCs): cold index **3.8 s**, warm tool
 calls **p95 ≤ 6 ms** through a full MCP round-trip. `scripts/bench.mjs` runs in CI.
 
-Scale (Unreal Engine `Engine/Source/Runtime`, **19,062 files, 6.3M LOC, 622k symbols, 502k edges**):
-cold index 445 s, warm structural queries **p95 ≤ 12 ms**, and `repo_map` returns the whole
-architecture in **2.5 s cold / 160 ms warm within a 2,500-token budget**.
+Scale (Unreal Engine `Engine/Source/Runtime`, **19,097 files, 6.3M LOC, 622k symbols, 502k edges**):
+cold index 413 s, warm structural queries **p95 ≤ 18 ms**, and `repo_map` returns the whole
+architecture in **p95 126 ms within a 2,500-token budget**. Text search over all 19k files costs
+**p50 69 ms**, and the content index is **45.6 MB — 4% of the database**, because it stores no file
+text: it proposes candidates and the disk verifies them.
 
 ## Development
 
